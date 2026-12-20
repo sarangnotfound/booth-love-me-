@@ -1,0 +1,2137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#140f0d" />
+  <title>love me booth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400;1,6..96,500&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #f5efe6;
+      --cream-soft: rgba(245, 239, 230, 0.8);
+      --ink: #2c1e18;
+      --glass: rgba(22, 15, 12, 0.68);
+      --glass-border: rgba(255, 248, 238, 0.2);
+      --serif: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+      --script: "Pinyon Script", cursive;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #140f0d;
+      color: var(--cream);
+      font-family: var(--sans);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #cam {
+      position: fixed;
+      width: 2px;
+      height: 2px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #out {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      transform: translateZ(0);
+    }
+    #out:active { cursor: grabbing; }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(16, 10, 8, 0.3) 100%);
+      z-index: 2;
+    }
+
+    /* start screen */
+    #start {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(28px, env(safe-area-inset-top))
+        max(24px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(24px, env(safe-area-inset-left));
+      text-align: center;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(163, 18, 42, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 82%, rgba(239, 228, 211, 0.12), transparent 50%),
+        #17110f;
+      transition: opacity 0.35s ease, visibility 0.35s;
+    }
+    #start.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #start h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(3.4rem, 15vw, 7rem);
+      line-height: 0.92;
+      letter-spacing: -0.025em;
+      color: var(--cream);
+    }
+
+    #start .sub {
+      margin: 18px 0 32px;
+      max-width: 340px;
+      font-size: 0.96rem;
+      line-height: 1.55;
+      color: var(--cream-soft);
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 1px solid rgba(255, 248, 238, 0.28);
+      background: var(--cream);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      font-weight: 500;
+      min-height: 48px;
+      padding: 14px 34px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+      transition: transform 0.16s ease, background 0.16s ease, opacity 0.16s;
+    }
+    .btn-primary:hover { background: #fffaf3; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+
+    #startErr {
+      margin-top: 16px;
+      max-width: 320px;
+      font-size: 0.85rem;
+      color: #ff9ea8;
+      line-height: 1.45;
+    }
+
+    /* top bar */
+    #topBar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    #topBar[hidden] { display: none; }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      font-size: 0.72rem;
+      color: var(--cream);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    #status:empty { display: none; }
+
+    #scenePills {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex-wrap: nowrap;
+    }
+    #scenePills::-webkit-scrollbar { display: none; }
+
+    .sc-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: rgba(245, 239, 230, 0.74);
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 500;
+      min-height: 30px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sc-btn:active { transform: scale(0.95); }
+    .sc-btn.active {
+      background: var(--cream);
+      color: var(--ink);
+    }
+
+    #hint {
+      position: fixed;
+      top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      font-size: 0.76rem;
+      color: var(--cream);
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    #hint[hidden] { display: none; }
+
+    /* bottom dock */
+    #controls {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+      max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    }
+    #controls[hidden] { display: none; }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--cream);
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      min-height: 40px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.14s, transform 0.14s;
+    }
+    .ctrl-btn:hover { background: rgba(255, 248, 238, 0.12); }
+    .ctrl-btn:active { transform: scale(0.95); }
+    .ctrl-btn.on-soft { background: rgba(245, 239, 230, 0.22); color: #fff; }
+    .ctrl-btn:disabled { opacity: 0.65; cursor: wait; }
+
+    #rec {
+      background: var(--cream);
+      color: var(--ink);
+      padding: 8px 15px;
+      font-variant-numeric: tabular-nums;
+    }
+    #rec .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #c81e34;
+      flex: 0 0 auto;
+    }
+    #rec.on {
+      background: #c81e34;
+      color: #fff;
+    }
+    #rec.on .dot {
+      background: #fff;
+      border-radius: 2px;
+    }
+
+    /* saved clip modal */
+    #saved {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding:
+        max(20px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      background: rgba(14, 10, 9, 0.96);
+    }
+    #saved[hidden] { display: none; }
+    #clip {
+      max-width: min(94vw, 720px);
+      max-height: 62dvh;
+      border-radius: 16px;
+      background: #000;
+    }
+    #clipMeta {
+      font-size: 0.74rem;
+      color: rgba(245, 239, 230, 0.7);
+      letter-spacing: 0.02em;
+    }
+    .saved-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid rgba(255, 248, 238, 0.28);
+      background: transparent;
+      color: var(--cream);
+      font-family: var(--sans);
+      font-size: 0.92rem;
+      font-weight: 500;
+      min-height: 48px;
+      padding: 13px 26px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-ghost:active { background: rgba(255, 248, 238, 0.12); }
+
+    /* narrow phone layout */
+    @media (max-width: 780px) {
+      #topBar {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+      }
+      .top-left {
+        order: 2;
+      }
+      #scenePills {
+        order: 1;
+        width: 100%;
+        justify-content: flex-start;
+      }
+      #scenePills .sc-btn {
+        min-height: 34px;
+        padding: 6px 11px;
+        font-size: 0.74rem;
+      }
+      #scenePills .label-text { display: none; }
+      #hint {
+        top: calc(max(10px, env(safe-area-inset-top)) + 82px);
+      }
+      #controls {
+        width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        justify-content: space-between;
+        padding: 4px;
+        gap: 2px;
+      }
+      .ctrl-btn {
+        flex: 1 1 auto;
+        min-height: 42px;
+        padding: 8px 6px;
+        font-size: 0.73rem;
+        gap: 4px;
+      }
+      #rec {
+        flex: 1.25 1 auto;
+        padding: 8px 12px;
+      }
+      .hide-xs { display: none; }
+      #stats { font-size: 0.68rem; padding: 5px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <video id="cam" autoplay playsinline webkit-playsinline muted></video>
+  <canvas id="out"></canvas>
+  <div class="vignette"></div>
+
+  <div id="start">
+    <h1>Love me</h1>
+    <p class="sub">Swipe across the camera or drag the screen to wipe through 8 romantic worlds. Press Play to preview or Record to capture with the song.</p>
+    <button id="go" class="btn-primary">Start the booth</button>
+    <div id="startErr" hidden></div>
+  </div>
+
+  <div id="topBar" hidden>
+    <div class="top-left">
+      <div id="status" class="pill"></div>
+      <div id="stats" class="pill">-- fps</div>
+    </div>
+    <div id="scenePills" role="tablist" aria-label="Worlds">
+      <button class="sc-btn active" data-target="normal">Live</button>
+      <button class="sc-btn" data-target="languages">01<span class="label-text"> Letters</span></button>
+      <button class="sc-btn" data-target="bigLoveMe">02<span class="label-text"> Big</span></button>
+      <button class="sc-btn" data-target="neon">03<span class="label-text"> Neon</span></button>
+      <button class="sc-btn" data-target="notifications">04<span class="label-text"> Texts</span></button>
+      <button class="sc-btn" data-target="polaroids">05<span class="label-text"> Polaroid</span></button>
+      <button class="sc-btn" data-target="wall">06<span class="label-text"> Wall</span></button>
+      <button class="sc-btn" data-target="hearts">07<span class="label-text"> Hearts</span></button>
+      <button class="sc-btn" data-target="tickets">08<span class="label-text"> Stamps</span></button>
+    </div>
+  </div>
+
+  <div id="hint" hidden>Swipe across the camera or drag the screen</div>
+
+  <div id="controls" hidden>
+    <button id="wipeBtn" class="ctrl-btn" title="Wipe to next world">⇄<span class="hide-xs"> Wipe</span></button>
+    <button id="playBtn" class="ctrl-btn" title="Play or pause song">▶ Play</button>
+    <button id="rec" class="ctrl-btn"><span class="dot"></span><span id="recLabel">Rec</span></button>
+    <button id="flipBtn" class="ctrl-btn" title="Invert cutout mask if flipped">Mask</button>
+    <button id="songBtn" class="ctrl-btn" title="Pick a song file">♪<span id="songLabel"> Song</span></button>
+    <input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden />
+  </div>
+
+  <!-- Put your audio file next to index.html named song.mp3 -->
+  <audio id="song" src="./song.mp3" preload="auto" playsinline></audio>
+
+  <div id="saved" hidden>
+    <video id="clip" controls playsinline webkit-playsinline loop></video>
+    <div id="clipMeta"></div>
+    <div class="saved-actions">
+      <button id="share" class="btn-primary">Save / share</button>
+      <button id="again" class="btn-ghost">Back to booth</button>
+    </div>
+  </div>
+
+  <script type="module">
+    /* ═══════════════════ settings ═══════════════════ */
+    const ORDER = [
+      'languages', 'bigLoveMe', 'neon', 'notifications',
+      'polaroids', 'wall', 'hearts', 'tickets'
+    ];
+    const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const MP4_MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm';
+    const SEG_LANDSCAPE = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite';
+    const SEG_SQUARE = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+
+    const LETTER_LANGS = [
+      'love me', 'aime-moi', 'ámame', 'amami', 'liebe mich', '사랑해줘',
+      '愛して', 'ame-me', 'älska mig', 'αγάπα με', 'hou van me', 'yêu em đi',
+      'kochaj mnie', 'elsk meg', 'rakasta minua', 'sev beni', 'mahalin mo ako', '爱我'
+    ];
+    const NEON_WORDS = ['love me', 'love me', 'xo', 'call me', 'open late', 'love', 'yours', 'love me?'];
+    const TEXTS = [
+      'u up?', 'miss u', 'love me?', 'come over', 'are we still on?',
+      'call me back', 'where are you', 'ur so cute', 'thinking about u',
+      'ok but like', 'answer ur phone', 'goodnight x', 'he texted back',
+      'wyd', 'i love u', 'see u soon'
+    ];
+    const POLAROID_NOTES = [
+      'love me', 'forever?', 'always u', 'still yours', 'kiss me',
+      '11:11', 'miss u', 'xoxo', 'u & me', 'say yes'
+    ];
+    const POLAROID_TINTS = [
+      ['#e8b4bc', '#9c4a5a'],
+      ['#d6c3b3', '#6b4a3a'],
+      ['#8b1a2b', '#411018'],
+      ['#e4d2c0', '#8f725b'],
+      ['#b56b78', '#51242d']
+    ];
+    const TICKET_LINES = [
+      { top: 'LOVE ME', bot: 'ADMIT TWO' },
+      { top: 'SPECIAL DELIVERY', bot: 'LOVE ME ♥' },
+      { top: 'VALID FOREVER', bot: 'ALWAYS YOURS' },
+      { top: 'KISSES ONLY', bot: 'NO REFUNDS' },
+      { top: 'PRIORITY MAIL', bot: 'XOXO · 14/02' },
+      { top: 'DO YOU', bot: 'LOVE ME?' }
+    ];
+    const HEART_WHISPERS = ['love me', 'always', 'xo', 'yours', 'miss u', 'forever'];
+    const INK = ['#3b2a22', '#3b2a22', '#8b1a2b', '#6b4a3a'];
+    /* ════════════════════════════════════════════════ */
+
+    const $ = (s) => document.querySelector(s);
+    const R = (a, b) => a + Math.random() * (b - a);
+    const P = (a) => a[(Math.random() * a.length) | 0];
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const easeOutQuart = (t) => { const u = 1 - clamp(t, 0, 1); return 1 - u * u * u * u; };
+    const easeOutCubic = (t) => { const u = 1 - clamp(t, 0, 1); return 1 - u * u * u; };
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    const mk = (w = 2, h = 2) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return c;
+    };
+
+    const out = $('#out');
+    const ctx = out.getContext('2d', { alpha: false });
+    const video = $('#cam');
+
+    const sceneCv = mk(), sx = sceneCv.getContext('2d', { alpha: false });
+    const personCv = mk(), px = personCv.getContext('2d');
+    const motCv = mk(36, 20), motx = motCv.getContext('2d', { willReadFrequently: true });
+
+    const bgTex = mk(1, 1);
+    const fgTex = mk(1, 1);
+    {
+      bgTex.getContext('2d').clearRect(0, 0, 1, 1);
+      const fg = fgTex.getContext('2d');
+      fg.fillStyle = '#ffffff';
+      fg.fillRect(0, 0, 1, 1);
+    }
+
+    const gpuMaskCv = mk(256, 256);
+    let maskGl = null;
+    const cpuMaskCv = mk(256, 256);
+    let cmx = cpuMaskCv.getContext('2d');
+    let activeMaskCv = cpuMaskCv;
+
+    let W = 2, H = 2, U = 2;
+    let behindSprite = null;
+    let heartSprites = null;
+    let isRecording = false;
+
+    const SERIF = (s) => `italic 400 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
+    const SERIF_REG = (s) => `400 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
+    const SCRIPT = (s) => `${Math.max(8, Math.round(s))}px "Pinyon Script", cursive`;
+
+    function buildBehindSprite() {
+      const portrait = W < H * 0.9;
+      const s = U * (portrait ? 0.23 : 0.2);
+      const text = 'Love me';
+      const font = SERIF(s);
+      const padX = Math.ceil(s * 0.28);
+      const padY = Math.ceil(s * 0.35);
+
+      const m = mk(4, 4).getContext('2d');
+      m.font = font;
+      const fullW = m.measureText(text).width;
+      const charEdges = [];
+      for (let i = 1; i <= text.length; i++) charEdges.push(m.measureText(text.slice(0, i)).width);
+
+      const cv = mk(Math.ceil(fullW + padX * 2), Math.ceil(s * 1.25 + padY * 2));
+      const g = cv.getContext('2d');
+      g.font = font;
+      g.textAlign = 'left';
+      g.textBaseline = 'alphabetic';
+      g.fillStyle = '#3b2a22';
+      g.shadowColor = 'rgba(255, 248, 236, 0.58)';
+      g.shadowBlur = s * 0.1;
+      const baseY = padY + s * 0.88;
+      g.fillText(text, padX, baseY);
+
+      behindSprite = { cv, fullW, padX, baseY, charEdges, s, len: text.length };
+    }
+
+    function drawHeartPath(c, r) {
+      c.beginPath();
+      c.moveTo(0, r * 0.35);
+      c.bezierCurveTo(0, -r * 0.22, -r, -r * 0.22, -r, r * 0.35);
+      c.bezierCurveTo(-r, r * 0.9, -r * 0.2, r * 1.25, 0, r * 1.5);
+      c.bezierCurveTo(r * 0.2, r * 1.25, r, r * 0.9, r, r * 0.35);
+      c.bezierCurveTo(r, -r * 0.22, 0, -r * 0.22, 0, r * 0.35);
+      c.closePath();
+    }
+
+    function buildHeartSprites() {
+      const sz = 96;
+      const r = sz * 0.3;
+      const mkHeart = (fill, stroke, lw = 2.6) => makeSprite(sz, sz, (c) => {
+        c.translate(0, -r * 0.6);
+        drawHeartPath(c, r);
+        if (fill) { c.fillStyle = fill; c.fill(); }
+        if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+      });
+      heartSprites = [
+        mkHeart('rgba(156, 20, 42, 0.88)', null),
+        mkHeart('rgba(245, 239, 230, 0.78)', null),
+        mkHeart('rgba(220, 118, 134, 0.68)', null),
+        mkHeart(null, 'rgba(139, 26, 43, 0.92)', 3.2),
+        mkHeart(null, 'rgba(245, 239, 230, 0.92)', 2.8)
+      ];
+    }
+    buildHeartSprites();
+
+    function resize() {
+      // Never resize the canvas mid-recording (breaks H.264 encoders on Android)
+      if (isRecording) return;
+      const d = Math.min(1.5, window.devicePixelRatio || 1);
+      const cap = isMobile ? 720 : 960;
+      let w = innerWidth * d;
+      let h = innerHeight * d;
+      const k = Math.min(1, cap / Math.max(w, h));
+      // Strictly EVEN dimensions — required by H.264 / Android hardware encoders!
+      w = Math.max(2, Math.floor((w * k) / 2) * 2);
+      h = Math.max(2, Math.floor((h * k) / 2) * 2);
+      if (w === W && h === H) return;
+      for (const c of [out, sceneCv, personCv]) { c.width = w; c.height = h; }
+      W = w; H = h; U = Math.min(W, H);
+      buildBehindSprite();
+      if (sceneState) {
+        sceneState.big = null;
+        sceneState.wall = null;
+      }
+    }
+    addEventListener('resize', resize, { passive: true });
+    addEventListener('orientationchange', () => setTimeout(resize, 160), { passive: true });
+
+    function cover(c, src, sw, sh, mirror = true) {
+      const s = Math.max(W / sw, H / sh);
+      const dw = sw * s, dh = sh * s;
+      const dx = (W - dw) * 0.5, dy = (H - dh) * 0.5;
+      if (!mirror) { c.drawImage(src, dx, dy, dw, dh); return; }
+      c.save();
+      c.translate(W, 0);
+      c.scale(-1, 1);
+      c.drawImage(src, dx, dy, dw, dh);
+      c.restore();
+    }
+
+    function makeSprite(w, h, paint) {
+      const c = mk(Math.max(2, Math.ceil(w)), Math.max(2, Math.ceil(h)));
+      const g = c.getContext('2d');
+      g.translate(c.width * 0.5, c.height * 0.5);
+      paint(g);
+      return c;
+    }
+
+    /* ─────────── scenes (all pre-measured & sprite-cached for 60fps) ─────────── */
+    let sceneState = null;
+    const areaScale = () => Math.max(1, Math.min(1.6, (W * H) / (U * U) / 1.45));
+
+    function createTypedElement() {
+      const t = P(LETTER_LANGS);
+      const isBig = Math.random() < 0.2;
+      const isScript = Math.random() < 0.22;
+      const size = U * (isBig ? R(0.11, 0.16) : R(0.055, 0.095));
+      const f = isScript ? SCRIPT(size * 1.3) : SERIF(size);
+      sx.font = f;
+      const widths = new Float32Array(t.length + 1);
+      for (let i = 1; i <= t.length; i++) widths[i] = sx.measureText(t.slice(0, i)).width;
+      return {
+        kind: 'typed', t, size, f, col: P(INK),
+        x: R(0.04, 0.96), y: R(0.12, 0.86),
+        cps: R(0.035, 0.058), life: R(1.6, 2.4),
+        widths, totalW: widths[t.length], len: t.length, age: 0
+      };
+    }
+
+    function createNeonElement() {
+      const t = P(NEON_WORDS);
+      const size = U * R(0.085, 0.155);
+      const f = Math.random() < 0.5 ? SCRIPT(size * 1.32) : SERIF(size);
+      sx.font = f;
+      const widths = new Float32Array(t.length + 1);
+      for (let i = 1; i <= t.length; i++) widths[i] = sx.measureText(t.slice(0, i)).width;
+      const full = widths[t.length];
+      const img = makeSprite(full + size * 1.5, size * 2.5, (c) => {
+        c.font = f; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.shadowColor = 'rgba(255, 255, 255, 0.95)';
+        const x0 = -full * 0.5;
+        c.fillStyle = '#fff';
+        c.shadowBlur = size * 0.65; c.fillText(t, x0, 0);
+        c.shadowBlur = size * 0.24; c.fillText(t, x0, 0);
+        c.shadowBlur = size * 0.08; c.fillText(t, x0, 0);
+      });
+      return {
+        kind: 'neon', img, widths, full, size,
+        x: R(0.08, 0.92), y: R(0.14, 0.82),
+        cps: R(0.068, 0.1), life: R(1.7, 2.6),
+        len: t.length, age: 0
+      };
+    }
+
+    function createBubbleElement() {
+      const t = P(TEXTS);
+      const sent = Math.random() < 0.42;
+      const size = U * R(0.036, 0.056);
+      const f = `500 ${size.toFixed(1)}px "Inter", -apple-system, "SF Pro Text", system-ui, sans-serif`;
+      sx.font = f;
+      const widths = new Float32Array(t.length + 1);
+      for (let i = 1; i <= t.length; i++) widths[i] = sx.measureText(t.slice(0, i)).width;
+      return {
+        kind: 'bubble', t, f, sent, size,
+        x: R(0.06, 0.94), y: R(0.14, 0.83),
+        cps: 0.025, life: R(1.1, 1.75),
+        widths, len: t.length, age: 0
+      };
+    }
+
+    function createPolaroidElement() {
+      const note = P(POLAROID_NOTES);
+      const [c1, c2] = P(POLAROID_TINTS);
+      const cw = U * R(0.24, 0.34);
+      const ch = cw * 1.24;
+      const pad = cw * 0.075;
+      const imgH = cw * 0.9;
+      const useScript = Math.random() < 0.58;
+      const img = makeSprite(cw + 18, ch + 18, (c) => {
+        const x0 = -cw * 0.5;
+        const y0 = -ch * 0.5;
+        c.fillStyle = 'rgba(20, 12, 10, 0.24)';
+        c.fillRect(x0 + 5, y0 + 7, cw, ch);
+        c.fillStyle = '#f8f2e8';
+        c.fillRect(x0, y0, cw, ch);
+        c.strokeStyle = 'rgba(44, 30, 24, 0.08)';
+        c.lineWidth = 1.5;
+        c.strokeRect(x0, y0, cw, ch);
+        const grad = c.createLinearGradient(x0 + pad, y0 + pad, x0 + cw - pad, y0 + pad + imgH);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, c2);
+        c.fillStyle = grad;
+        c.fillRect(x0 + pad, y0 + pad, cw - pad * 2, imgH);
+        c.save();
+        c.translate(0, y0 + pad + imgH * 0.44);
+        drawHeartPath(c, cw * 0.095);
+        c.fillStyle = 'rgba(248, 242, 232, 0.36)';
+        c.fill();
+        c.restore();
+        c.fillStyle = Math.random() < 0.35 ? '#8b1a2b' : '#3b2a22';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = useScript ? SCRIPT(cw * 0.165) : SERIF(cw * 0.115);
+        c.fillText(note, 0, y0 + pad + imgH + (ch - pad - imgH) * 0.52);
+      });
+      return {
+        kind: 'polaroid', img,
+        x: R(0.12, 0.88), y: R(0.16, 0.8),
+        rot: R(-0.24, 0.24),
+        driftY: R(-0.025, 0.015),
+        life: R(2.1, 3.3),
+        age: 0
+      };
+    }
+
+    function createHeartElement() {
+      const isWhisper = Math.random() < 0.32;
+      if (isWhisper) {
+        const t = P(HEART_WHISPERS);
+        const size = U * R(0.045, 0.082);
+        const f = Math.random() < 0.5 ? SCRIPT(size * 1.25) : SERIF(size);
+        return {
+          kind: 'whisper', t, f,
+          col: Math.random() < 0.48 ? '#8b1a2b' : '#f5efe6',
+          x: R(0.08, 0.92), y: R(0.75, 1.05),
+          vy: R(0.12, 0.22),
+          sway: R(0.012, 0.032),
+          freq: R(1.4, 2.8),
+          phase: R(0, Math.PI * 2),
+          life: R(2.8, 4.4),
+          age: 0
+        };
+      }
+      return {
+        kind: 'heart',
+        img: P(heartSprites),
+        scale: (U / 96) * R(0.08, 0.22),
+        x: R(0.05, 0.95), y: R(0.78, 1.08),
+        vy: R(0.13, 0.26),
+        sway: R(0.015, 0.04),
+        freq: R(1.3, 2.6),
+        phase: R(0, Math.PI * 2),
+        rot: R(-0.22, 0.22),
+        life: R(2.8, 4.5),
+        age: 0
+      };
+    }
+
+    function createTicketElement() {
+      const item = P(TICKET_LINES);
+      const red = Math.random() < 0.42;
+      const w = U * R(0.32, 0.44);
+      const h = w * 0.4;
+      const ink = red ? '#8b1a2b' : '#2c1e18';
+      const fill = red ? '#f9f1ec' : '#f5eee3';
+      const img = makeSprite(w + 16, h + 16, (c) => {
+        const x0 = -w * 0.5, y0 = -h * 0.5;
+        c.fillStyle = 'rgba(20, 12, 10, 0.22)';
+        c.fillRect(x0 + 4, y0 + 5, w, h);
+        c.fillStyle = fill;
+        c.beginPath();
+        c.roundRect(x0, y0, w, h, h * 0.08);
+        c.fill();
+        c.strokeStyle = ink;
+        c.lineWidth = Math.max(1.5, h * 0.025);
+        c.setLineDash([h * 0.07, h * 0.05]);
+        c.strokeRect(x0 + h * 0.1, y0 + h * 0.1, w - h * 0.2, h - h * 0.2);
+        c.setLineDash([]);
+        c.fillStyle = ink;
+        c.globalAlpha = 0.22;
+        c.beginPath(); c.arc(x0, 0, h * 0.11, -Math.PI * 0.5, Math.PI * 0.5); c.fill();
+        c.beginPath(); c.arc(x0 + w, 0, h * 0.11, Math.PI * 0.5, Math.PI * 1.5); c.fill();
+        c.globalAlpha = 1;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillStyle = ink;
+        c.font = `600 ${Math.round(h * 0.17)}px "Inter", system-ui, sans-serif`;
+        c.fillText(item.top, 0, -h * 0.12);
+        c.font = SERIF(h * 0.28);
+        c.fillText(item.bot, 0, h * 0.15);
+      });
+      return {
+        kind: 'ticket', img,
+        x: R(0.14, 0.86), y: R(0.15, 0.82),
+        rot: R(-0.22, 0.22),
+        life: R(1.8, 2.8),
+        age: 0
+      };
+    }
+
+    function buildWallSprites() {
+      const portrait = W < H * 0.9;
+      const rows = portrait ? 7 : 5;
+      const rowH = H / rows;
+      const fSize = rowH * 0.72;
+      const colors = ['#f5efe6', '#8b1a2b', '#2c1e18'];
+      const list = [];
+
+      for (let r = 0; r < rows; r++) {
+        const phrase = r % 3 === 0 ? 'love me  ·  ' : r % 3 === 1 ? 'aime-moi  ·  ' : 'LOVE ME  ·  ';
+        const font = r % 2 === 0 ? SERIF(fSize) : SERIF_REG(fSize * 0.9);
+        sx.font = font;
+        const unitW = Math.ceil(sx.measureText(phrase).width);
+        const cv = mk(unitW, Math.ceil(rowH * 1.1));
+        const g = cv.getContext('2d');
+        g.font = font;
+        g.textAlign = 'left';
+        g.textBaseline = 'middle';
+        g.fillStyle = colors[r % colors.length];
+        g.fillText(phrase, 0, cv.height * 0.52);
+
+        list.push({
+          cv, unitW,
+          y: (r + 0.5) * rowH - cv.height * 0.5,
+          speed: (r % 2 === 0 ? 1 : -1) * U * R(0.08, 0.15),
+          offset: R(0, unitW),
+          alpha: r % 3 === 2 ? 0.52 : 0.78
+        });
+      }
+      return list;
+    }
+
+    const SCENES = {
+      languages:     { rate: isMobile ? 6.2 : 7.5, max: isMobile ? 16 : 22, letterBehind: true,  make: createTypedElement },
+      bigLoveMe:     { rate: 0,                    max: 1,                  letterBehind: false },
+      neon:          { rate: isMobile ? 2.4 : 2.9, max: isMobile ? 6 : 8,   letterBehind: true,  make: createNeonElement },
+      notifications: { rate: isMobile ? 9.5 : 13,  max: isMobile ? 22 : 34, letterBehind: true,  make: createBubbleElement },
+      polaroids:     { rate: isMobile ? 1.8 : 2.3, max: isMobile ? 6 : 9,   letterBehind: true,  make: createPolaroidElement },
+      wall:          { rate: 0,                    max: 0,                  letterBehind: false },
+      hearts:        { rate: isMobile ? 4.8 : 6.2, max: isMobile ? 18 : 26, letterBehind: true,  make: createHeartElement },
+      tickets:       { rate: isMobile ? 2.2 : 2.8, max: isMobile ? 7 : 10,  letterBehind: true,  make: createTicketElement }
+    };
+
+    function enterScene(name) {
+      const cfg = SCENES[name];
+      sceneState = { name, els: [], spawn: 0, big: null, wall: null, behindAge: 0 };
+      if (cfg.rate) {
+        const count = Math.round(cfg.max * areaScale() * 0.65);
+        for (let i = 0; i < count; i++) {
+          const e = cfg.make();
+          e.age = R(0.15, e.life * 0.85);
+          sceneState.els.push(e);
+        }
+      }
+      updateScenePills();
+    }
+
+    function drawTyped(c, e) {
+      const t = e.age;
+      const n = Math.min(e.len, Math.floor(t / e.cps));
+      const a = easeOutCubic(t / 0.14) * (1 - easeOutQuart((t - e.life) / 0.52));
+      if (a <= 0.01) return;
+      const x0 = e.x * W - e.totalW * 0.5;
+      const y0 = e.y * H;
+      c.globalAlpha = a;
+      c.font = e.f;
+      c.textBaseline = 'alphabetic';
+      c.textAlign = 'left';
+      c.fillStyle = e.col;
+      if (n > 0) c.fillText(e.t.slice(0, n), x0, y0);
+      if (n < e.len || ((t * 2.2) | 0) % 2 === 0) {
+        c.fillRect(x0 + e.widths[n] + e.size * 0.06, y0 - e.size * 0.74, Math.max(1.5, e.size * 0.035), e.size * 0.86);
+      }
+    }
+
+    function drawNeon(c, e) {
+      const t = e.age;
+      const n = Math.min(e.len, Math.floor(t / e.cps));
+      if (n <= 0) return;
+      const a = 1 - easeOutQuart((t - e.life) / 0.55);
+      if (a <= 0.01) return;
+      const phase = (t % e.cps) / e.cps;
+      const buzz = phase < 0.42 && n < e.len && Math.sin(t * 95) > 0.35 ? 0.62 : 1;
+      const reveal = e.widths[n] + e.size * 0.65;
+      const leftPad = (e.img.width - e.full) * 0.5;
+      c.save();
+      c.translate(e.x * W, e.y * H);
+      c.beginPath();
+      c.rect(-e.img.width * 0.5, -e.img.height * 0.5, leftPad + reveal, e.img.height);
+      c.clip();
+      c.globalAlpha = a * buzz;
+      c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5);
+      c.restore();
+    }
+
+    function drawBubble(c, e) {
+      const t = e.age;
+      const s = e.size;
+      const a = easeOutCubic(t / 0.24) * (1 - easeOutQuart((t - e.life) / 0.45));
+      if (a <= 0.01) return;
+      const rise = (1 - easeOutCubic(t / 0.32)) * s * 0.65;
+      const tt = t - 0.22;
+      const padX = s * 0.72;
+      const h = s * 1.9;
+      const n = tt < 0 ? 0 : Math.min(e.len, Math.floor(tt / e.cps));
+      const w = tt < 0 ? s * 3.2 : Math.max(s * 2.2, e.widths[n] + padX * 2);
+      const x0 = clamp(e.x * W - (e.sent ? w : 0), s * 0.6, W - w - s * 0.6);
+      const y0 = e.y * H + rise;
+
+      c.globalAlpha = a;
+      c.fillStyle = e.sent ? '#0a84ff' : 'rgba(235, 235, 238, 0.96)';
+      c.beginPath();
+      c.roundRect(x0, y0 - h * 0.5, w, h, h * 0.5);
+      c.fill();
+
+      if (tt < 0) {
+        c.fillStyle = '#8e8e93';
+        for (let i = 0; i < 3; i++) {
+          const k = 0.5 + 0.5 * Math.sin(t * 13 - i * 0.95);
+          c.globalAlpha = a * (0.35 + 0.65 * k);
+          c.beginPath();
+          c.arc(x0 + w * 0.5 + (i - 1) * s * 0.6, y0, s * 0.19, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (n > 0) {
+        c.globalAlpha = a;
+        c.font = e.f;
+        c.textBaseline = 'middle';
+        c.textAlign = 'left';
+        c.fillStyle = e.sent ? '#fff' : '#111';
+        c.fillText(e.t.slice(0, n), x0 + padX, y0 + s * 0.04);
+      }
+    }
+
+    function drawPolaroid(c, e) {
+      const t = e.age;
+      const a = easeOutCubic(t / 0.25) * (1 - easeOutQuart((t - e.life) / 0.58));
+      if (a <= 0.01) return;
+      const sc = 0.84 + 0.16 * easeOutCubic(t / 0.34);
+      c.save();
+      c.translate(e.x * W, (e.y + e.driftY * t) * H);
+      c.rotate(e.rot);
+      c.scale(sc, sc);
+      c.globalAlpha = a;
+      c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5);
+      c.restore();
+    }
+
+    function drawHeart(c, e, dt) {
+      e.y -= e.vy * dt;
+      const t = e.age;
+      const a = easeOutCubic(t / 0.35) * (1 - easeOutQuart((t - e.life) / 0.58));
+      if (a <= 0.01) return;
+      const x = (e.x + Math.sin(t * e.freq + e.phase) * e.sway) * W;
+      const y = e.y * H;
+      c.save();
+      c.translate(x, y);
+      c.globalAlpha = a;
+      if (e.kind === 'whisper') {
+        c.font = e.f;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillStyle = e.col;
+        c.fillText(e.t, 0, 0);
+      } else {
+        c.rotate(e.rot + Math.sin(t * e.freq + e.phase) * 0.12);
+        c.scale(e.scale, e.scale);
+        c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5);
+      }
+      c.restore();
+    }
+
+    function drawTicket(c, e) {
+      const t = e.age;
+      const a = easeOutCubic(t / 0.12) * (1 - easeOutQuart((t - e.life) / 0.52));
+      if (a <= 0.01) return;
+      const sc = 1.28 - 0.28 * easeOutCubic(t / 0.2);
+      c.save();
+      c.translate(e.x * W, e.y * H);
+      c.rotate(e.rot);
+      c.scale(sc, sc);
+      c.globalAlpha = a;
+      c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5);
+      c.restore();
+    }
+
+    function drawWall(c, dt) {
+      const st = sceneState;
+      if (!st.wall) st.wall = buildWallSprites();
+      c.fillStyle = 'rgba(20, 13, 11, 0.2)';
+      c.fillRect(0, 0, W, H);
+      for (let i = 0; i < st.wall.length; i++) {
+        const row = st.wall[i];
+        row.offset = (row.offset + row.speed * dt) % row.unitW;
+        if (row.offset < 0) row.offset += row.unitW;
+        c.globalAlpha = row.alpha;
+        for (let x = -row.unitW + row.offset; x < W + row.unitW; x += row.unitW) {
+          c.drawImage(row.cv, x, row.y);
+        }
+      }
+      c.globalAlpha = 1;
+    }
+
+    function buildBigSprite() {
+      const portrait = W < H * 0.9;
+      const lines = portrait ? ['love', 'me'] : ['love me'];
+      const isScript = Math.random() < 0.28;
+      const col = Math.random() < 0.78 ? '#3b2a22' : '#9c142a';
+      sx.font = isScript ? SCRIPT(100) : SERIF(100);
+      const widest = Math.max(...lines.map((l) => sx.measureText(l).width)) || 1;
+      const size = Math.min((W * 0.92 / widest) * 100, (H * 0.58) / lines.length);
+      const font = isScript ? SCRIPT(size) : SERIF(size);
+      sx.font = font;
+
+      const lineData = lines.map((text) => {
+        const widths = new Float32Array(text.length + 1);
+        for (let i = 1; i <= text.length; i++) widths[i] = sx.measureText(text.slice(0, i)).width;
+        return { text, widths, totalW: widths[text.length] };
+      });
+
+      const pad = Math.ceil(size * 0.18);
+      const lh = size * 0.96;
+      const boxW = Math.ceil(Math.max(...lineData.map((l) => l.totalW)) + pad * 2);
+      const boxH = Math.ceil(lines.length * lh + pad * 2);
+
+      const sprite = mk(boxW, boxH);
+      const g = sprite.getContext('2d');
+      g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillStyle = col;
+      g.shadowColor = 'rgba(255, 248, 236, 0.45)';
+      g.shadowBlur = size * 0.06;
+      lineData.forEach((ld, i) => {
+        g.fillText(ld.text, (boxW - ld.totalW) * 0.5, pad + i * lh + size * 0.76);
+      });
+
+      return { sprite, lineData, boxW, boxH, pad, lh, size, col, age: 0, cps: 0.068, totalChars: lines.join('').length };
+    }
+
+    function drawBigLoveMe(c, dt) {
+      const st = sceneState;
+      if (!st.big) st.big = buildBigSprite();
+      const b = st.big;
+      b.age += dt;
+      const n = Math.min(b.totalChars, Math.floor(b.age / b.cps));
+      const breathe = 1 + Math.sin(b.age * 0.9) * 0.008;
+
+      c.save();
+      c.translate(W * 0.5 - (b.boxW * breathe) * 0.5, H * 0.44 - (b.boxH * breathe) * 0.5);
+      c.scale(breathe, breathe);
+
+      let used = 0;
+      b.lineData.forEach((ld, i) => {
+        const k = clamp(n - used, 0, ld.text.length);
+        const lx = (b.boxW - ld.totalW) * 0.5;
+        if (k > 0) {
+          c.save();
+          c.beginPath();
+          c.rect(0, b.pad + i * b.lh - b.size * 0.08, lx + ld.widths[k] + b.size * 0.06, b.lh + b.size * 0.25);
+          c.clip();
+          c.drawImage(b.sprite, 0, 0);
+          c.restore();
+        }
+        const isLast = i === b.lineData.length - 1;
+        if (((k > 0 && k < ld.text.length) || (isLast && k === ld.text.length) || (k === 0 && used === n)) &&
+            (n < b.totalChars || ((b.age * 2.2) | 0) % 2 === 0)) {
+          c.fillStyle = b.col;
+          c.fillRect(lx + ld.widths[k] + b.size * 0.05, b.pad + i * b.lh + b.size * 0.05, Math.max(2.5, b.size * 0.028), b.size * 0.8);
+        }
+        used += ld.text.length;
+      });
+      c.restore();
+    }
+
+    function drawBehindSprite(c, dt) {
+      if (!behindSprite) return;
+      const st = sceneState;
+      st.behindAge += dt;
+      const bs = behindSprite;
+      const n = Math.min(bs.len, Math.floor(st.behindAge / 0.085));
+      if (n <= 0) return;
+      const drawX = W * 0.5 - bs.fullW * 0.5 - bs.padX;
+      const drawY = H * (W < H ? 0.5 : 0.56) - bs.baseY;
+      c.save();
+      c.beginPath();
+      c.rect(drawX, drawY, bs.padX + bs.charEdges[n - 1] + bs.s * 0.15, bs.cv.height);
+      c.clip();
+      c.drawImage(bs.cv, drawX, drawY);
+      c.restore();
+    }
+
+    function renderScene(dt, vw, vh) {
+      const cfg = SCENES[sceneState.name];
+      const st = sceneState;
+      cover(sx, video, vw, vh, true);
+
+      if (sceneState.name === 'bigLoveMe') {
+        drawBigLoveMe(sx, dt);
+      } else if (sceneState.name === 'wall') {
+        drawWall(sx, dt);
+      } else {
+        st.spawn -= dt * cfg.rate;
+        while (st.spawn < 0) {
+          st.spawn += R(0.55, 1.45);
+          st.els.push(cfg.make());
+        }
+        const max = Math.max(4, Math.round(cfg.max * areaScale()));
+        if (st.els.length > max) st.els.splice(0, st.els.length - max);
+        let write = 0;
+        for (let i = 0; i < st.els.length; i++) {
+          const e = st.els[i];
+          e.age += dt;
+          if (e.age < e.life + 0.62) {
+            if (e.kind === 'typed') drawTyped(sx, e);
+            else if (e.kind === 'neon') drawNeon(sx, e);
+            else if (e.kind === 'bubble') drawBubble(sx, e);
+            else if (e.kind === 'polaroid') drawPolaroid(sx, e);
+            else if (e.kind === 'heart' || e.kind === 'whisper') drawHeart(sx, e, dt);
+            else if (e.kind === 'ticket') drawTicket(sx, e);
+            st.els[write++] = e;
+          }
+        }
+        st.els.length = write;
+        sx.globalAlpha = 1;
+      }
+
+      if (cfg.letterBehind) drawBehindSprite(sx, dt);
+      sx.drawImage(personCv, 0, 0);
+    }
+
+    /* ─────────── ZERO-READBACK GPU segmentation (250 KB model) ─────────── */
+    let segmenter = null;
+    let maskDrawer = null;
+    let useGpuDraw = false;
+    let invertMask = false;
+    let autoPolarityChecked = false;
+    let maskImg = null;
+    let lastSegMs = 0;
+    let nextSegAllowedAt = 0;
+    let segModeLabel = 'fallback';
+
+    function fallbackMask() {
+      cpuMaskCv.width = 256; cpuMaskCv.height = 256;
+      cmx = cpuMaskCv.getContext('2d');
+      cmx.clearRect(0, 0, 256, 256);
+      cmx.save();
+      cmx.translate(128, 160); cmx.scale(0.66, 1.05);
+      const g = cmx.createRadialGradient(0, 0, 14, 0, 0, 108);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.68, 'rgba(255,255,255,0.92)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      cmx.fillStyle = g;
+      cmx.fillRect(-150, -150, 300, 300);
+      cmx.restore();
+      activeMaskCv = cpuMaskCv;
+    }
+
+    function autoCheckPolarity() {
+      if (autoPolarityChecked || !maskGl) return;
+      autoPolarityChecked = true;
+      try {
+        const w = gpuMaskCv.width, h = gpuMaskCv.height;
+        const sample = (x, y) => {
+          const p = new Uint8Array(4);
+          maskGl.readPixels(x, y, 1, 1, maskGl.RGBA, maskGl.UNSIGNED_BYTE, p);
+          return p[3];
+        };
+        const topCorners = (sample(6, h - 6) + sample(w - 6, h - 6)) * 0.5;
+        const personCenter = (sample(w >> 1, h >> 1) + sample(w >> 1, Math.round(h * 0.35))) * 0.5;
+        if (topCorners > personCenter + 60) invertMask = true;
+      } catch {}
+    }
+
+    function onMask(result) {
+      const masks = result.confidenceMasks;
+      if (!masks || !masks.length) return;
+      const m = masks[0];
+
+      if (useGpuDraw && maskDrawer && m.hasWebGLTexture?.()) {
+        const w = m.width, h = m.height;
+        if (gpuMaskCv.width !== w || gpuMaskCv.height !== h) {
+          gpuMaskCv.width = w; gpuMaskCv.height = h;
+          maskGl.viewport(0, 0, w, h);
+        }
+        maskGl.clearColor(0, 0, 0, 0);
+        maskGl.clear(maskGl.COLOR_BUFFER_BIT);
+        if (invertMask) maskDrawer.drawConfidenceMask(m, fgTex, bgTex);
+        else maskDrawer.drawConfidenceMask(m, bgTex, fgTex);
+        autoCheckPolarity();
+        activeMaskCv = gpuMaskCv;
+        return;
+      }
+
+      const w = m.width, h = m.height;
+      const conf = m.getAsFloat32Array();
+      if (cpuMaskCv.width !== w || cpuMaskCv.height !== h) {
+        cpuMaskCv.width = w; cpuMaskCv.height = h;
+        cmx = cpuMaskCv.getContext('2d');
+        maskImg = null;
+      }
+      if (!maskImg) maskImg = cmx.createImageData(w, h);
+      const d = maskImg.data;
+      if (!autoPolarityChecked) {
+        autoPolarityChecked = true;
+        const topCorners = (conf[0] + conf[w - 1]) * 0.5;
+        const center = conf[(Math.round(h * 0.55) * w) + (w >> 1)];
+        if (topCorners > center + 0.35) invertMask = true;
+      }
+      const inv = invertMask;
+      for (let i = 0, j = 3; i < conf.length; i++, j += 4) {
+        const v = inv ? 1 - conf[i] : conf[i];
+        d[j] = (smoothstep(0.32, 0.7, v) * 255) | 0;
+      }
+      cmx.putImageData(maskImg, 0, 0);
+      activeMaskCv = cpuMaskCv;
+    }
+
+    $('#flipBtn').addEventListener('click', () => {
+      invertMask = !invertMask;
+      $('#flipBtn').classList.toggle('on-soft', invertMask);
+    });
+
+    async function loadModels(setStatus) {
+      try {
+        const { FilesetResolver, ImageSegmenter, DrawingUtils } = await import(`${MP}/vision_bundle.mjs`);
+        const fs = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+        setStatus('loading cutout…');
+
+        const portrait = innerHeight > innerWidth;
+        const candidates = portrait ? [SEG_SQUARE, SEG_LANDSCAPE] : [SEG_LANDSCAPE, SEG_SQUARE];
+
+        maskGl = gpuMaskCv.getContext('webgl2', {
+          alpha: true,
+          premultipliedAlpha: false,
+          antialias: false,
+          depth: false,
+          stencil: false
+        });
+
+        let loaded = false;
+        if (maskGl) {
+          for (const modelUrl of candidates) {
+            try {
+              segmenter = await ImageSegmenter.createFromOptions(fs, {
+                baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+                canvas: gpuMaskCv,
+                runningMode: 'VIDEO',
+                outputConfidenceMasks: true,
+                outputCategoryMask: false
+              });
+              maskDrawer = new DrawingUtils(maskGl);
+              useGpuDraw = true;
+              segModeLabel = 'GPU';
+              loaded = true;
+              break;
+            } catch (e) {
+              console.warn('GPU delegate failed for', modelUrl, e);
+            }
+          }
+        }
+
+        if (!loaded) {
+          useGpuDraw = false;
+          segmenter = await ImageSegmenter.createFromOptions(fs, {
+            baseOptions: { modelAssetPath: candidates[0], delegate: 'CPU' },
+            runningMode: 'VIDEO',
+            outputConfidenceMasks: true,
+            outputCategoryMask: false
+          });
+          segModeLabel = 'CPU';
+        }
+
+        try {
+          const labels = segmenter.getLabels?.() || [];
+          if (labels.length === 1 && /back/i.test(labels[0])) invertMask = true;
+        } catch {}
+
+        setStatus('');
+      } catch (e) {
+        console.warn('Model failed; using oval cutout.', e);
+        fallbackMask();
+        segModeLabel = 'oval';
+        setStatus('fast mode');
+        setTimeout(() => setStatus(''), 2000);
+      }
+    }
+
+    fallbackMask();
+
+    /* ─────────── ultra-fast motion + cover + touch drag swipes ─────────── */
+    let mode = 'normal';
+    let nextScene = 0;
+    let trans = null;
+    let cooldown = 0;
+    let swiped = false;
+    let readyAt = Infinity;
+    const motionHist = [];
+
+    function updateScenePills() {
+      const active = trans?.toScene
+        ? sceneState?.name
+        : (mode === 'scene' ? sceneState?.name : 'normal');
+      document.querySelectorAll('#scenePills .sc-btn').forEach((btn) => {
+        const isActive = btn.dataset.target === active;
+        btn.classList.toggle('active', isActive);
+        if (isActive) {
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+    }
+
+    function startTrans(dir = 1, sw = null, explicitTarget = null) {
+      if (trans) return;
+      let toScene;
+      if (explicitTarget === 'normal') {
+        if (mode === 'normal') return;
+        toScene = false;
+      } else if (explicitTarget && SCENES[explicitTarget]) {
+        if (mode === 'scene' && sceneState?.name === explicitTarget) return;
+        toScene = true;
+        enterScene(explicitTarget);
+        nextScene = (ORDER.indexOf(explicitTarget) + 1) % ORDER.length;
+      } else {
+        toScene = mode === 'normal';
+        if (toScene) enterScene(ORDER[nextScene % ORDER.length]);
+      }
+
+      let from = dir > 0 ? -0.06 : 1.06;
+      let ms = 360;
+      if (sw) {
+        from = clamp(sw.x, -0.04, 1.04);
+        const remain = dir > 0 ? 1.08 - from : from + 0.08;
+        ms = clamp((remain / Math.max(0.7, sw.speed)) * 1000, 140, 360);
+      }
+
+      trans = { dir, edge: from, start: from, toScene, dragging: false, t0: performance.now(), ms };
+      updateScenePills();
+    }
+
+    function isSweep(hs, need) {
+      const L = hs.length;
+      if (L < 3) return null;
+      let dir = 0;
+      for (let j = L - 2; j >= 0; j--) {
+        const d = hs[j + 1].x - hs[j].x;
+        if (Math.abs(d) > 0.012) { dir = Math.sign(d); break; }
+      }
+      if (!dir) return null;
+      let start = L - 1;
+      for (let j = L - 2; j >= 0; j--) {
+        if ((hs[j + 1].x - hs[j].x) * dir < -0.045) break;
+        start = j;
+      }
+      const a = hs[start], b = hs[L - 1];
+      if (L - start < 3 || (b.x - a.x) * dir < need || b.t - a.t < 45) return null;
+      return { dir, x: b.x, speed: Math.abs(b.x - a.x) / Math.max(0.035, (b.t - a.t) / 1000) };
+    }
+
+    let prevLum = null, baseLum = null;
+    const MW = 36, MH = 20, MN = MW * MH;
+    const lumBuf = new Float32Array(MN);
+    let coverArmed = true, onsetX = null, coveredSince = 0, track = [], coverHist = [];
+
+    function motionStep(now) {
+      motx.drawImage(video, 0, 0, MW, MH);
+      const px4 = motx.getImageData(0, 0, MW, MH).data;
+      for (let i = 0; i < MN; i++) {
+        const k = i << 2;
+        lumBuf[i] = px4[k] * 0.299 + px4[k + 1] * 0.587 + px4[k + 2] * 0.114;
+      }
+      if (!baseLum || now < readyAt) {
+        baseLum = new Float32Array(lumBuf);
+        prevLum = new Float32Array(lumBuf);
+        coverHist.length = 0;
+        return;
+      }
+      let mv = 0, msx = 0, ch = 0, csx = 0;
+      for (let i = 0; i < MN; i++) {
+        const l = lumBuf[i];
+        const col = i % MW;
+        if (Math.abs(l - prevLum[i]) > 22) { mv++; msx += col; }
+        if (Math.abs(l - baseLum[i]) > 30) { ch++; csx += col; }
+        prevLum[i] = l;
+      }
+      if (mv / MN >= 0.032) {
+        const x = 1 - (msx / mv + 0.5) / MW;
+        if (motionHist.length && now - motionHist[motionHist.length - 1].t > 240) motionHist.length = 0;
+        motionHist.push({ t: now, x });
+        while (motionHist.length && now - motionHist[0].t > 620) motionHist.shift();
+        if (!trans && now > cooldown && now > readyAt) {
+          const sw = isSweep(motionHist, isMobile ? 0.18 : 0.21);
+          if (sw) { motionHist.length = 0; track.length = 0; coverArmed = false; startTrans(sw.dir, sw); }
+        }
+      }
+      const frac = ch / MN;
+      const cx = ch ? 1 - (csx / ch + 0.5) / MW : 0.5;
+      coverHist.push({ t: now, frac });
+      if (frac >= 0.06) {
+        track.push({ t: now, x: cx });
+        while (track.length && now - track[0].t > 620) track.shift();
+      }
+      while (coverHist.length && now - coverHist[0].t > 560) coverHist.shift();
+      if (frac < 0.24) {
+        coverArmed = true; onsetX = null; coveredSince = 0;
+        if (frac < 0.06) track.length = 0;
+        for (let i = 0; i < MN; i++) baseLum[i] += (lumBuf[i] - baseLum[i]) * 0.08;
+        return;
+      }
+      if (onsetX == null && frac >= 0.12) onsetX = cx;
+      if (frac >= 0.56) {
+        if (!coveredSince) coveredSince = now;
+        const minHist = coverHist.reduce((m, h) => (h.frac < m ? h.frac : m), 1);
+        if (coverArmed && minHist < 0.34 && !trans && now > cooldown) {
+          coverArmed = false;
+          const dx = track.length > 1 ? track[track.length - 1].x - track[0].x : 0;
+          const dir = Math.abs(dx) > 0.04 ? Math.sign(dx) : (onsetX ?? 0.3) < 0.5 ? 1 : -1;
+          track.length = 0;
+          startTrans(dir, { x: dir > 0 ? 0.06 : 0.94, speed: 3.4 });
+        }
+        if (now - coveredSince > 2200) { baseLum.set(lumBuf); coveredSince = 0; }
+      }
+    }
+
+    function finishTrans(now, commit) {
+      if (commit) {
+        if (trans.toScene) {
+          mode = 'scene';
+          if (sceneState?.name === ORDER[nextScene % ORDER.length]) nextScene++;
+        } else {
+          mode = 'normal';
+          sceneState = null;
+        }
+        if (!swiped) { swiped = true; $('#hint').style.opacity = 0; }
+      } else if (trans.toScene) {
+        sceneState = null;
+      }
+      trans = null;
+      cooldown = now + 420;
+      updateScenePills();
+    }
+
+    function stepTrans(now) {
+      if (!trans || trans.dragging) return;
+      const end = trans.dir > 0 ? 1.08 : -0.08;
+      const p = clamp((now - trans.t0) / trans.ms, 0, 1);
+      trans.edge = trans.start + (end - trans.start) * (1 - Math.pow(1 - p, 2.8));
+      if (p >= 1) finishTrans(now, true);
+    }
+
+    // drag to wipe
+    let dragStartX = 0, dragStartT = 0, lastDragX = 0;
+    out.addEventListener('pointerdown', (e) => {
+      if (!running || trans) return;
+      dragStartX = lastDragX = e.clientX;
+      dragStartT = performance.now();
+      try { out.setPointerCapture(e.pointerId); } catch {}
+    });
+    out.addEventListener('pointermove', (e) => {
+      if (!running || !dragStartT) return;
+      if (!trans && Math.abs(e.clientX - dragStartX) > 16) {
+        startTrans(e.clientX > dragStartX ? 1 : -1);
+        if (trans) {
+          trans.dragging = true;
+          trans.edge = trans.start = clamp(e.clientX / innerWidth, 0, 1);
+        }
+      }
+      if (trans?.dragging) {
+        trans.edge = clamp(e.clientX / innerWidth, -0.02, 1.02);
+        lastDragX = e.clientX;
+      }
+    });
+    function endDrag() {
+      if (!dragStartT) return;
+      if (trans?.dragging) {
+        const dt = Math.max(0.05, (performance.now() - dragStartT) / 1000);
+        const vel = (lastDragX - dragStartX) / innerWidth / dt;
+        const progress = trans.dir > 0 ? trans.edge : 1 - trans.edge;
+        if (progress > 0.22 || vel * trans.dir > 0.75) {
+          trans.dragging = false; trans.start = trans.edge; trans.t0 = performance.now();
+          trans.ms = clamp(240 * (1 - progress), 120, 260);
+        } else finishTrans(performance.now(), false);
+      }
+      dragStartT = 0;
+    }
+    addEventListener('pointerup', endDrag);
+    addEventListener('pointercancel', endDrag);
+
+    $('#wipeBtn').addEventListener('click', () => { if (running && !trans) startTrans(mode === 'normal' ? 1 : -1); });
+    document.querySelectorAll('#scenePills .sc-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!running || trans) return;
+        const target = btn.dataset.target;
+        startTrans(target === 'normal' ? -1 : 1, null, target);
+      });
+    });
+    addEventListener('keydown', (e) => {
+      if (!running || trans) return;
+      if (e.key === 'ArrowRight') startTrans(1);
+      else if (e.key === 'ArrowLeft') startTrans(-1);
+      else if (e.key === ' ') { e.preventDefault(); startTrans(mode === 'normal' ? 1 : -1); }
+      else if (e.key === '0' || e.key === 'Escape') startTrans(-1, null, 'normal');
+      else if (e.key >= '1' && e.key <= '8') startTrans(1, null, ORDER[Number(e.key) - 1]);
+    });
+
+    /* ─────────── audio + Android-universal MP4 recorder (WebCodecs + safe fallback) ─────────── */
+    const song = $('#song');
+    const playBtn = $('#playBtn');
+    let hasSong = song.readyState >= 2;
+    let songBlobUrl = null;
+    let songArrayBuf = null; // raw bytes cached for AAC encoding into MP4
+    let songDecodedBuf = null;
+    let audioCtx = null, songOut = null;
+
+    let clipBlob = null, clipUrl = null, clipExt = 'mp4', clipMime = 'video/mp4';
+    let recTimer = null, recStart = 0;
+    let recMode = null; // 'webcodecs' | 'mediarecorder'
+    let mediaRec = null, mediaChunks = [];
+
+    // Pre-probed WebCodecs MP4 capability (runs once in background so tapping Rec is instant!)
+    let mp4Lib = null;
+    let wcReady = false;
+    let wcVideoCodec = null;
+    let wcAudioCodec = null;
+    let wcMuxer = null, wcVEnc = null, wcAEnc = null;
+    let wcFrameCount = 0, wcLastFrameWall = 0, wcUseAudio = false, wcAudioBuf = null;
+    let wcFailed = false;
+
+    function syncPlayBtn() {
+      const playing = !song.paused && !song.ended;
+      playBtn.textContent = playing ? '❚❚ Pause' : '▶ Play';
+      playBtn.classList.toggle('on-soft', playing);
+    }
+
+    song.addEventListener('play', syncPlayBtn);
+    song.addEventListener('pause', syncPlayBtn);
+    song.addEventListener('ended', () => {
+      syncPlayBtn();
+      if (isRecording) setTimeout(stopRec, 200);
+    });
+
+    async function preloadDefaultSongBytes() {
+      if (songArrayBuf || songBlobUrl) return;
+      try {
+        const res = await fetch('./song.mp3');
+        if (res.ok) songArrayBuf = await res.arrayBuffer();
+      } catch {}
+    }
+
+    song.addEventListener('canplay', () => {
+      if (!hasSong) {
+        hasSong = true;
+        $('#songLabel').textContent = '';
+        $('#songBtn').classList.add('on-soft');
+        preloadDefaultSongBytes();
+      }
+    });
+
+    song.addEventListener('error', () => {
+      if (!songBlobUrl) hasSong = false;
+    });
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function ensureAudioGraph() {
+      const ac = ensureAudioCtx();
+      if (!ac) return null;
+      if (!songOut) {
+        const src = ac.createMediaElementSource(song);
+        songOut = ac.createMediaStreamDestination();
+        src.connect(ac.destination);
+        src.connect(songOut);
+      }
+      return songOut.stream;
+    }
+
+    async function decodeSongBuffer() {
+      if (songDecodedBuf) return songDecodedBuf;
+      const ac = ensureAudioCtx();
+      if (!ac) return null;
+      if (!songArrayBuf) await preloadDefaultSongBytes();
+      if (!songArrayBuf) return null;
+      try {
+        // slice(0) copies because decodeAudioData detaches its input buffer
+        songDecodedBuf = await ac.decodeAudioData(songArrayBuf.slice(0));
+        return songDecodedBuf;
+      } catch (e) {
+        console.warn('Audio decode failed:', e);
+        return null;
+      }
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (!hasSong) {
+        $('#songFile').click();
+        return;
+      }
+      ensureAudioCtx();
+      if (song.paused || song.ended) {
+        if (song.ended) song.currentTime = 0;
+        song.play().catch(() => {});
+      } else {
+        song.pause();
+      }
+    });
+
+    $('#songBtn').addEventListener('click', () => $('#songFile').click());
+    $('#songFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (songBlobUrl) URL.revokeObjectURL(songBlobUrl);
+      songBlobUrl = URL.createObjectURL(file);
+      song.src = songBlobUrl;
+      song.load();
+      hasSong = true;
+      songDecodedBuf = null;
+      songArrayBuf = null;
+      $('#songLabel').textContent = '';
+      $('#songBtn').classList.add('on-soft');
+      syncPlayBtn();
+      try {
+        songArrayBuf = await file.arrayBuffer();
+        if (audioCtx) songDecodedBuf = await audioCtx.decodeAudioData(songArrayBuf.slice(0));
+      } catch {}
+    });
+
+    // Probe real hardware H.264 (+ AAC) MP4 support in the background
+    async function probeWebCodecsMp4() {
+      if (!('VideoEncoder' in window) || !('VideoFrame' in window)) return;
+      try {
+        mp4Lib = await import(MP4_MUXER_URL);
+        const testW = Math.max(2, W || 540);
+        const testH = Math.max(2, H || 960);
+        const vCandidates = ['avc1.42001f', 'avc1.42E01E', 'avc1.4d001f', 'avc1.64001f'];
+        for (const codec of vCandidates) {
+          try {
+            const sup = await VideoEncoder.isConfigSupported({
+              codec, width: testW, height: testH,
+              bitrate: isMobile ? 3_200_000 : 6_000_000,
+              framerate: 30,
+              avc: { format: 'avc' }
+            });
+            if (sup.supported) { wcVideoCodec = codec; break; }
+          } catch {}
+        }
+        if ('AudioEncoder' in window && 'AudioData' in window) {
+          for (const sr of [48000, 44100]) {
+            try {
+              const asup = await AudioEncoder.isConfigSupported({
+                codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: 128_000
+              });
+              if (asup.supported) { wcAudioCodec = 'mp4a.40.2'; break; }
+            } catch {}
+          }
+        }
+        wcReady = Boolean(wcVideoCodec && mp4Lib);
+      } catch (e) {
+        console.warn('WebCodecs MP4 probe skipped:', e);
+        wcReady = false;
+      }
+    }
+
+    function showSavedClip(blob, mime, ext, label) {
+      if (clipUrl) URL.revokeObjectURL(clipUrl);
+      clipBlob = blob;
+      clipMime = mime;
+      clipExt = ext;
+      clipUrl = URL.createObjectURL(blob);
+      isRecording = false;
+      recMode = null;
+      $('#rec').disabled = false;
+      $('#rec').classList.remove('on');
+      $('#recLabel').textContent = 'Rec';
+      $('#clip').src = clipUrl;
+      const mb = (blob.size / (1024 * 1024)).toFixed(1);
+      $('#clipMeta').textContent = `${label} · ${mb} MB`;
+      $('#saved').hidden = false;
+    }
+
+    function freshTake() {
+      mode = 'normal';
+      sceneState = null;
+      trans = null;
+      nextScene = 0;
+      cooldown = performance.now() + 500;
+      updateScenePills();
+    }
+
+    function startRecTimer() {
+      recStart = performance.now();
+      $('#rec').classList.add('on');
+      $('#recLabel').textContent = '0:00';
+      recTimer = setInterval(() => {
+        const s = Math.floor((performance.now() - recStart) / 1000);
+        $('#recLabel').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }, 250);
+    }
+
+    function pickFallbackMime(withAudio) {
+      // Strictly excludes broken avc1+opus MP4 and matches audio vs silent tracks
+      const list = withAudio
+        ? [
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4;codecs=avc1,mp4a.40.2',
+            'video/webm;codecs=vp8,opus',
+            'video/webm;codecs=vp9,opus',
+            'video/webm'
+          ]
+        : [
+            'video/mp4;codecs=avc1.42E01E',
+            'video/mp4;codecs=avc1',
+            'video/mp4',
+            'video/webm;codecs=vp8',
+            'video/webm;codecs=vp9',
+            'video/webm'
+          ];
+      return list.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    }
+
+    function startMediaRecorderFallback(wantAudio) {
+      if (!window.MediaRecorder) {
+        alert('Video recording is not supported in this browser.');
+        return false;
+      }
+      let tracks = [...out.captureStream(30).getVideoTracks()];
+      let attachedAudio = false;
+      if (wantAudio) {
+        try {
+          const stream = ensureAudioGraph();
+          const aTracks = stream ? stream.getAudioTracks() : [];
+          if (aTracks.length) { tracks = tracks.concat(aTracks); attachedAudio = true; }
+        } catch {}
+      }
+      const chosen = pickFallbackMime(attachedAudio);
+      const bps = isMobile ? 3_500_000 : 6_000_000;
+      const opts = chosen ? { mimeType: chosen, videoBitsPerSecond: bps } : { videoBitsPerSecond: bps };
+      try {
+        mediaRec = new MediaRecorder(new MediaStream(tracks), opts);
+      } catch {
+        mediaRec = new MediaRecorder(new MediaStream(tracks));
+      }
+      mediaChunks = [];
+      mediaRec.ondataavailable = (e) => { if (e.data && e.data.size) mediaChunks.push(e.data); };
+      mediaRec.onerror = () => stopRec();
+      mediaRec.onstop = () => {
+        const raw = (mediaRec?.mimeType || chosen || '').toLowerCase();
+        const isMp4 = raw.includes('mp4');
+        const mime = isMp4 ? 'video/mp4' : 'video/webm';
+        const ext = isMp4 ? 'mp4' : 'webm';
+        const blob = new Blob(mediaChunks, { type: mime });
+        mediaRec = null;
+        showSavedClip(blob, mime, ext, isMp4 ? 'MP4' : 'WebM (fallback)');
+      };
+      // NO timeslice — avoids fragmented/corrupted MP4 headers on Chrome Android
+      mediaRec.start();
+      recMode = 'mediarecorder';
+      isRecording = true;
+      startRecTimer();
+      return true;
+    }
+
+    function startWebCodecsRec(useAudio, audioBuf) {
+      try {
+        const { Muxer, ArrayBufferTarget } = mp4Lib;
+        const ch = useAudio ? Math.min(2, audioBuf.numberOfChannels) : 2;
+        const sr = useAudio ? audioBuf.sampleRate : 48000;
+
+        wcMuxer = new Muxer({
+          target: new ArrayBufferTarget(),
+          video: { codec: 'avc', width: W, height: H },
+          audio: useAudio ? { codec: 'aac', numberOfChannels: ch, sampleRate: sr } : undefined,
+          fastStart: 'in-memory',
+          firstTimestampBehavior: 'offset'
+        });
+
+        wcFailed = false;
+        wcVEnc = new VideoEncoder({
+          output: (chunk, meta) => { try { wcMuxer.addVideoChunk(chunk, meta); } catch {} },
+          error: (e) => { console.warn('VideoEncoder error:', e); wcFailed = true; }
+        });
+        wcVEnc.configure({
+          codec: wcVideoCodec,
+          width: W,
+          height: H,
+          bitrate: isMobile ? 3_200_000 : 6_000_000,
+          framerate: 30,
+          avc: { format: 'avc' }
+        });
+
+        wcAEnc = null;
+        if (useAudio) {
+          wcAEnc = new AudioEncoder({
+            output: (chunk, meta) => { try { wcMuxer.addAudioChunk(chunk, meta); } catch {} },
+            error: (e) => { console.warn('AudioEncoder error:', e); wcFailed = true; }
+          });
+          wcAEnc.configure({
+            codec: 'mp4a.40.2',
+            sampleRate: sr,
+            numberOfChannels: ch,
+            bitrate: 128_000
+          });
+        }
+
+        wcUseAudio = useAudio;
+        wcAudioBuf = audioBuf;
+        wcFrameCount = 0;
+        wcLastFrameWall = 0;
+        recMode = 'webcodecs';
+        isRecording = true;
+        startRecTimer();
+        return true;
+      } catch (e) {
+        console.warn('WebCodecs start failed, falling back to MediaRecorder:', e);
+        try { wcVEnc?.close(); } catch {}
+        try { wcAEnc?.close(); } catch {}
+        wcVEnc = wcAEnc = wcMuxer = null;
+        return false;
+      }
+    }
+
+    async function stopWebCodecsRec() {
+      const elapsedSec = Math.max(0.1, (performance.now() - recStart) / 1000);
+      $('#recLabel').textContent = 'Saving…';
+      $('#rec').disabled = true;
+      const vEnc = wcVEnc, aEnc = wcAEnc, muxer = wcMuxer;
+      const useAudio = wcUseAudio, ab = wcAudioBuf;
+      wcVEnc = wcAEnc = wcMuxer = null;
+      isRecording = false;
+
+      try {
+        if (vEnc && vEnc.state !== 'closed') {
+          await vEnc.flush();
+          vEnc.close();
+        }
+        // Encode exact matching slice of song.mp3 directly into AAC inside the MP4!
+        if (useAudio && aEnc && ab && aEnc.state !== 'closed') {
+          const sr = ab.sampleRate;
+          const ch = Math.min(2, ab.numberOfChannels);
+          const totalSamples = Math.min(ab.length, Math.round(elapsedSec * sr));
+          const step = 1024;
+          for (let offset = 0; offset < totalSamples; offset += step) {
+            const len = Math.min(step, totalSamples - offset);
+            const data = new Float32Array(len * ch);
+            for (let c = 0; c < ch; c++) {
+              data.set(ab.getChannelData(c).subarray(offset, offset + len), c * len);
+            }
+            const ad = new AudioData({
+              format: 'f32-planar',
+              sampleRate: sr,
+              numberOfFrames: len,
+              numberOfChannels: ch,
+              timestamp: Math.round((offset / sr) * 1e6),
+              data
+            });
+            aEnc.encode(ad);
+            ad.close();
+          }
+          await aEnc.flush();
+          aEnc.close();
+        }
+        muxer.finalize();
+        const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+        showSavedClip(blob, 'video/mp4', 'mp4', useAudio ? 'MP4 · H.264 + AAC' : 'MP4 · H.264');
+      } catch (e) {
+        console.warn('Finalize error:', e);
+        $('#rec').disabled = false;
+        $('#rec').classList.remove('on');
+        $('#recLabel').textContent = 'Rec';
+        recMode = null;
+      }
+    }
+
+    function pushWebCodecsFrame(now) {
+      if (recMode !== 'webcodecs' || !wcVEnc || wcFailed || wcVEnc.state !== 'configured') return;
+      if (now - wcLastFrameWall < 32) return; // cap at ~30fps
+      if (wcVEnc.encodeQueueSize > 8) return; // prevent RAM buildup on slow phones
+      wcLastFrameWall = now;
+      try {
+        const tsUs = Math.round((now - recStart) * 1000);
+        const frame = new VideoFrame(out, { timestamp: tsUs, duration: 33_333 });
+        wcVEnc.encode(frame, { keyFrame: wcFrameCount % 30 === 0 });
+        frame.close();
+        wcFrameCount++;
+      } catch {}
+    }
+
+    function stopRec() {
+      if (!isRecording) return;
+      if (hasSong) song.pause();
+      if (recTimer) { clearInterval(recTimer); recTimer = null; }
+      if (recMode === 'webcodecs') {
+        stopWebCodecsRec();
+      } else if (mediaRec && mediaRec.state !== 'inactive') {
+        $('#recLabel').textContent = 'Saving…';
+        $('#rec').disabled = true;
+        mediaRec.stop();
+      }
+    }
+
+    $('#rec').addEventListener('click', () => {
+      if (isRecording) { stopRec(); return; }
+      // Unlock audio synchronously inside the user tap (required for iOS Safari)
+      if (hasSong) ensureAudioCtx();
+      freshTake();
+
+      const canWcAudio = Boolean(hasSong && wcAudioCodec && songDecodedBuf);
+      const canWc = wcReady && (!hasSong || canWcAudio);
+
+      let started = false;
+      if (canWc) {
+        started = startWebCodecsRec(canWcAudio, songDecodedBuf);
+      }
+      if (!started) {
+        started = startMediaRecorderFallback(hasSong);
+      }
+      if (started && hasSong) {
+        song.currentTime = 0;
+        song.play().catch(() => {});
+        // Lazily decode audio buffer for future MP4 takes if not decoded yet
+        if (!songDecodedBuf) decodeSongBuffer();
+      }
+    });
+
+    $('#share').addEventListener('click', async () => {
+      if (!clipBlob) return;
+      const fileName = `love-me-booth.${clipExt}`;
+      const file = new File([clipBlob], fileName, { type: clipMime });
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; }
+        catch (e) { if (e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a');
+      a.href = clipUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    $('#again').addEventListener('click', () => {
+      $('#saved').hidden = true;
+      $('#clip').pause();
+      freshTake();
+    });
+
+    /* ─────────── main loop with exact portrait mask alignment ─────────── */
+    let running = false;
+    let prevNow = 0;
+    let lastSegVidTime = -1;
+    let fpsFrames = 0, fpsLast = performance.now();
+
+    const rvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+    function onCamFrame() {
+      if (running && video.readyState >= 2) motionStep(performance.now());
+      video.requestVideoFrameCallback(onCamFrame);
+    }
+
+    function drawWipeEdgeFeather(e) {
+      const feather = Math.max(18, W * 0.044);
+      const g = ctx.createLinearGradient(e - feather, 0, e + feather, 0);
+      g.addColorStop(0, 'rgba(245, 239, 230, 0)');
+      g.addColorStop(0.5, 'rgba(245, 239, 230, 0.24)');
+      g.addColorStop(1, 'rgba(245, 239, 230, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(e - feather, 0, feather * 2, H);
+    }
+
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - prevNow) / 1000 || 0.016);
+      prevNow = now;
+      fpsFrames++;
+
+      if (now - fpsLast >= 750) {
+        const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+        const segTxt = segmenter ? ` · ${segModeLabel} ${Math.round(lastSegMs)}ms` : '';
+        $('#stats').textContent = `${fps} fps${segTxt}`;
+        fpsFrames = 0; fpsLast = now;
+      }
+
+      if (video.readyState < 2) return;
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const needScene = mode === 'scene' || Boolean(trans);
+
+      if (segmenter && needScene && video.currentTime !== lastSegVidTime && now >= nextSegAllowedAt) {
+        lastSegVidTime = video.currentTime;
+        const t0 = performance.now();
+        try { segmenter.segmentForVideo(video, now, onMask); } catch {}
+        lastSegMs = performance.now() - t0;
+        nextSegAllowedAt = now + Math.max(16, lastSegMs * 1.35);
+      }
+
+      if (!rvfc) motionStep(now);
+      stepTrans(now);
+
+      if (needScene) {
+        px.globalCompositeOperation = 'source-over';
+        px.clearRect(0, 0, W, H);
+        cover(px, video, vw, vh, true);
+        px.globalCompositeOperation = 'destination-in';
+        cover(px, activeMaskCv, vw, vh, true);
+        px.globalCompositeOperation = 'source-over';
+        renderScene(dt, vw, vh);
+      }
+
+      if (mode === 'scene') ctx.drawImage(sceneCv, 0, 0);
+      else cover(ctx, video, vw, vh, true);
+
+      if (trans) {
+        const edge = clamp(trans.edge, 0, 1) * W;
+        ctx.save();
+        ctx.beginPath();
+        if (trans.dir > 0) ctx.rect(0, 0, edge, H);
+        else ctx.rect(edge, 0, W - edge, H);
+        ctx.clip();
+        if (trans.toScene) ctx.drawImage(sceneCv, 0, 0);
+        else cover(ctx, video, vw, vh, true);
+        ctx.restore();
+        drawWipeEdgeFeather(edge);
+      }
+
+      if (isRecording) pushWebCodecsFrame(now);
+    }
+
+    /* ─────────── camera boot (orientation-aware for phones) ─────────── */
+    let wakeLock = null;
+    async function keepAwake() {
+      try {
+        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+      } catch {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && running) keepAwake();
+    });
+
+    const setStatus = (t) => { $('#status').textContent = t; };
+    $('#go').addEventListener('click', async () => {
+      const btn = $('#go');
+      btn.textContent = 'Opening camera…';
+      btn.disabled = true;
+      // Warm up AudioContext right inside the user gesture so song decoding works immediately
+      ensureAudioCtx();
+      const portrait = innerHeight > innerWidth;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: portrait ? 540 : 960 },
+            height: { ideal: portrait ? 960 : 540 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+      } catch {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+          video.srcObject = stream;
+          await video.play();
+        } catch {
+          $('#startErr').hidden = false;
+          $('#startErr').textContent = 'Camera blocked. Allow camera access in your browser settings, then reload.';
+          btn.textContent = 'Start the booth';
+          btn.disabled = false;
+          return;
+        }
+      }
+      await document.fonts.ready.catch(() => {});
+      resize();
+      keepAwake();
+      $('#start').classList.add('hide');
+      $('#topBar').hidden = false;
+      $('#hint').hidden = false;
+      $('#controls').hidden = false;
+      running = true;
+      readyAt = performance.now() + 1400;
+      prevNow = performance.now();
+      requestAnimationFrame(frame);
+      if (rvfc) video.requestVideoFrameCallback(onCamFrame);
+      loadModels(setStatus);
+      probeWebCodecsMp4();
+      preloadDefaultSongBytes().then(() => { if (hasSong) decodeSongBuffer(); });
+    });
+  </script>
+</body>
+</html>
