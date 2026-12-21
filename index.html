@@ -536,7 +536,7 @@
     </div>
   </div>
 
-  <div id="hint" hidden>Swipe left, right, up, or down</div>
+  <div id="hint" hidden>Swipe your hand across the camera</div>
   <div id="toast"></div>
 
   <div id="controls" hidden>
@@ -572,7 +572,7 @@
         id: 'love-me-booth',
         num: '01',
         title: 'Love me booth',
-        subtitle: 'hand-swipe only · 8 worlds in sequence',
+        subtitle: 'swipe your hand across the camera · 8 worlds',
         tag: 'Booth',
         type: 'booth',
         featured: true,
@@ -665,6 +665,7 @@
     const MP4_MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm';
     const SEG_LANDSCAPE = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite';
     const SEG_SQUARE = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+    const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
     const LETTER_LANGS = [
       'love me', 'aime-moi', 'ámame', 'amami', 'liebe mich', '사랑해줘',
@@ -727,6 +728,7 @@
     });
 
     const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     const isPortraitFrame = () => W < H * 0.92;
 
     const mk = (w = 2, h = 2) => {
@@ -744,6 +746,7 @@
     const sceneCv = mk(), sx = sceneCv.getContext('2d', { alpha: false });
     const personCv = mk(), px = personCv.getContext('2d');
     const snapCv = mk(), snapx = snapCv.getContext('2d', { alpha: false });
+    const handIn = mk(192, 108), handx = handIn.getContext('2d', { willReadFrequently: false });
 
     const bgTex = mk(1, 1);
     const fgTex = mk(1, 1);
@@ -921,6 +924,13 @@
       return outLines;
     }
 
+    function getSongClock() {
+      if (isRecording && recBufSrc && audioCtx) {
+        return Math.max(0, audioCtx.currentTime - recAudioCtxStart);
+      }
+      return song.currentTime;
+    }
+
     function renderIdleLyricTitle(c, track) {
       const p = isPortraitFrame();
       const s = (p ? W : U) * (p ? 0.14 : 0.13) * lyricScale;
@@ -959,12 +969,11 @@
     }
 
     function renderLyricsBehind(c, track, vw, vh) {
-      // Draw raw video with ZERO darkening scrim so subject & background match 100% in brightness!
       cover(c, video, vw, vh, true);
 
       const p = isPortraitFrame();
-      const ct = song.currentTime + (track.offset || 0);
-      const started = !song.paused || song.currentTime > 0.05;
+      const ct = getSongClock() + (track.offset || 0);
+      const started = (isRecording && Boolean(recBufSrc)) || !song.paused || song.currentTime > 0.05;
 
       if (track.theme === 'police') {
         drawPoliceBackdrop(c, started ? ct : performance.now() / 1000);
@@ -1330,6 +1339,7 @@
           video.srcObject = next;
           await video.play();
           lastSegVidTime = -1;
+          lastHandVidTime = -1;
         } catch {} finally { restartingCam = false; }
       }
       autoPickFitMode();
@@ -1692,8 +1702,10 @@
       sx.drawImage(personCv, 0, 0);
     }
 
-    let segmenter = null, maskDrawer = null, useGpuDraw = false, invertMask = false, autoPolarityChecked = false;
+    /* ─────────── Cutout Segmenter + AI Hand-Swipe Gesture Detector ─────────── */
+    let segmenter = null, hands = null, maskDrawer = null, useGpuDraw = false, invertMask = false, autoPolarityChecked = false;
     let maskImg = null, lastSegMs = 0, nextSegAllowedAt = 0;
+    let lastHandMs = 0, nextHandAllowedAt = 0, lastHandVidTime = -1;
 
     function fallbackMask() {
       cpuMaskCv.width = 256; cpuMaskCv.height = 256;
@@ -1745,39 +1757,58 @@
     });
 
     async function loadModels(setStatus) {
-      if (segmenter) return;
+      if (segmenter && hands) return;
       try {
-        const { FilesetResolver, ImageSegmenter, DrawingUtils } = await import(`${MP}/vision_bundle.mjs`);
+        const { FilesetResolver, ImageSegmenter, HandLandmarker, DrawingUtils } = await import(`${MP}/vision_bundle.mjs`);
         const fs = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
-        setStatus('loading cutout…');
-        const candidates = isMobile ? [SEG_SQUARE, SEG_LANDSCAPE] : [SEG_LANDSCAPE, SEG_SQUARE];
-        maskGl = gpuMaskCv.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false });
-        let loaded = false;
-        if (maskGl) {
-          for (const modelUrl of candidates) {
-            try {
-              segmenter = await ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' }, canvas: gpuMaskCv, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
-              maskDrawer = new DrawingUtils(maskGl); useGpuDraw = true; loaded = true; break;
-            } catch {}
+        if (!segmenter) {
+          setStatus('loading cutout…');
+          const candidates = isMobile ? [SEG_SQUARE, SEG_LANDSCAPE] : [SEG_LANDSCAPE, SEG_SQUARE];
+          maskGl = gpuMaskCv.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false });
+          let loaded = false;
+          if (maskGl) {
+            for (const modelUrl of candidates) {
+              try {
+                segmenter = await ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' }, canvas: gpuMaskCv, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+                maskDrawer = new DrawingUtils(maskGl); useGpuDraw = true; loaded = true; break;
+              } catch {}
+            }
           }
+          if (!loaded) {
+            useGpuDraw = false;
+            segmenter = await ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: candidates[0], delegate: 'CPU' }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+          }
+          try {
+            const labels = segmenter.getLabels?.() || [];
+            if (labels.length === 1 && /back/i.test(labels[0])) invertMask = true;
+          } catch {}
         }
-        if (!loaded) {
-          useGpuDraw = false;
-          segmenter = await ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: candidates[0], delegate: 'CPU' }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+
+        if (!hands) {
+          setStatus('loading hand swipe…');
+          const hOpts = (delegate) => ({
+            baseOptions: { modelAssetPath: HAND_MODEL, delegate },
+            runningMode: 'VIDEO',
+            numHands: 1,
+            minHandDetectionConfidence: 0.55,
+            minHandPresenceConfidence: 0.55,
+            minTrackingConfidence: 0.55
+          });
+          hands = await HandLandmarker.createFromOptions(fs, hOpts('GPU'))
+            .catch(() => HandLandmarker.createFromOptions(fs, hOpts('CPU')));
         }
-        try {
-          const labels = segmenter.getLabels?.() || [];
-          if (labels.length === 1 && /back/i.test(labels[0])) invertMask = true;
-        } catch {}
         setStatus('');
       } catch {
-        fallbackMask(); setStatus('fast mode'); setTimeout(() => setStatus(''), 2000);
+        if (!segmenter) fallbackMask();
+        setStatus('');
       }
     }
     fallbackMask();
 
-    /* ─────────── ONLY manual hand-swipe on screen for Love me booth (no automatic transitions) ─────────── */
+    /* ─────────── AI Hand-Swipe Gesture Engine (hands-free, zero accidental triggers!) ─────────── */
     let mode = 'normal', nextSceneIdx = 0, trans = null, swiped = false;
+    let handCooldown = 0, lastHandAt = 0;
+    const handHist = [];
     const dirAxis = (d) => (d === 'up' || d === 'down') ? 'y' : 'x';
     const dirSign = (d) => (d === 'right' || d === 'down') ? 1 : -1;
 
@@ -1827,7 +1858,10 @@
         } else { mode = 'normal'; sceneState = null; }
         if (!swiped) { swiped = true; $('#hint').style.opacity = 0; }
       } else { mode = trans.prevMode; nextSceneIdx = trans.prevNextSceneIdx; sceneState = trans.prevState; }
-      trans = null; updateScenePills();
+      trans = null;
+      handCooldown = now + 850;
+      handHist.length = 0;
+      updateScenePills();
     }
 
     function stepTrans(now) {
@@ -1838,6 +1872,56 @@
       if (p >= 1) finishTrans(now, true);
     }
 
+    function isHandSweep2D(hs, need) {
+      const L = hs.length;
+      if (L < 3) return null;
+      const a = hs[0], b = hs[L - 1];
+      const netDx = b.x - a.x, netDy = b.y - a.y;
+      const axis = Math.abs(netDx) >= Math.abs(netDy) ? 'x' : 'y';
+      const sign = Math.sign(axis === 'x' ? netDx : netDy);
+      if (!sign) return null;
+
+      let start = L - 1;
+      for (let j = L - 2; j >= 0; j--) {
+        const d = (axis === 'x' ? hs[j + 1].x - hs[j].x : hs[j + 1].y - hs[j].y) * sign;
+        if (d < -0.045) break;
+        start = j;
+      }
+      if (L - start < 3) return null;
+      const p0 = hs[start];
+      const dist = (axis === 'x' ? b.x - p0.x : b.y - p0.y) * sign;
+      const dur = b.t - p0.t;
+      if (dist < need || dur < 60) return null;
+
+      return {
+        dir: axis === 'x' ? (sign > 0 ? 'right' : 'left') : (sign > 0 ? 'down' : 'up'),
+        x: clamp(b.x, 0.05, 0.95),
+        y: clamp(b.y, 0.05, 0.95),
+        speed: dist / Math.max(0.05, dur / 1000)
+      };
+    }
+
+    function processHandLandmarks(lms, now) {
+      if (!lms || !lms.length) return;
+      const lm = lms[0];
+      // Mirrored palm center (wrist + 4 knuckle bases)
+      const hx = 1 - (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) * 0.2;
+      const hy = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) * 0.2;
+      if (handHist.length && now - handHist[handHist.length - 1].t > 360) handHist.length = 0;
+      lastHandAt = now;
+      handHist.push({ t: now, x: hx, y: hy });
+      while (handHist.length && now - handHist[0].t > 560) handHist.shift();
+
+      if (!trans && now > handCooldown) {
+        const sw = isHandSweep2D(handHist, 0.26);
+        if (sw) {
+          handHist.length = 0;
+          startTrans(sw.dir, sw);
+        }
+      }
+    }
+
+    // Touch drag on screen still works too if desired
     let pointerActive = false, pointerId = null, dragStartX = 0, dragStartY = 0;
     let lastX = 0, lastY = 0, lastT = 0, prevX = 0, prevY = 0, prevT = 0, swipeLocked = false;
 
@@ -1909,12 +1993,13 @@
       else if (e.key >= '1' && e.key <= '8') startTrans('left', null, ORDER[Number(e.key) - 1]);
     });
 
-    /* ─────────── audio + bulletproof phone MP4/MediaRecorder pipeline ─────────── */
+    /* ─────────── audio + guaranteed-music MP4/MediaRecorder pipeline ─────────── */
     const song = $('#song');
     const playBtn = $('#playBtn');
     const downloadBtn = $('#downloadBtn');
     let hasSong = false, songMissing = false, songBlobUrl = null, songArrayBuf = null, songDecodedBuf = null;
     let audioCtx = null, songOut = null, songSourceWired = false;
+    let recBufSrc = null, recAudioCtxStart = 0;
 
     let clipBlob = null, clipUrl = null, clipExt = 'mp4', clipMime = 'video/mp4';
     let recTimer = null, recStart = 0, recMode = null, mediaRec = null, mediaChunks = [];
@@ -1922,7 +2007,7 @@
     let wcMuxer = null, wcVEnc = null, wcAEnc = null;
     let wcFrameCount = 0, wcLastFrameWall = 0, wcUseAudio = false, wcAudioBuf = null, wcFailed = false;
 
-    const songIsReady = () => !songMissing && Boolean(song.getAttribute('src'));
+    const songIsReady = () => !songMissing && (Boolean(songDecodedBuf) || Boolean(song.getAttribute('src')));
 
     function syncPlayBtn() {
       const playing = !song.paused && !song.ended;
@@ -1931,7 +2016,7 @@
     }
     song.addEventListener('play', syncPlayBtn);
     song.addEventListener('pause', syncPlayBtn);
-    song.addEventListener('ended', () => { syncPlayBtn(); if (isRecording) setTimeout(stopRec, 200); });
+    song.addEventListener('ended', () => { syncPlayBtn(); if (isRecording && !recBufSrc) setTimeout(stopRec, 200); });
     song.addEventListener('canplay', () => {
       hasSong = true;
       songMissing = false;
@@ -1951,7 +2036,7 @@
       return audioCtx;
     }
 
-    function ensureAudioGraph() {
+    function ensureSongOut() {
       const ac = ensureAudioCtx();
       if (!ac) return null;
       if (!songOut) {
@@ -1963,15 +2048,22 @@
         g.connect(songOut);
         osc.start();
       }
+      return songOut;
+    }
+
+    function ensureElementFallbackGraph() {
+      const ac = ensureAudioCtx();
+      const dest = ensureSongOut();
+      if (!ac || !dest) return null;
       if (!songSourceWired) {
         try {
           const src = ac.createMediaElementSource(song);
           src.connect(ac.destination);
-          src.connect(songOut);
+          src.connect(dest);
           songSourceWired = true;
         } catch {}
       }
-      return songOut.stream;
+      return dest.stream;
     }
 
     async function decodeToTargetAudio(arrayBuf, targetSr = 48000, targetCh = 2) {
@@ -2051,6 +2143,7 @@
     }
 
     playBtn.addEventListener('click', async () => {
+      if (isRecording) return;
       if (songMissing || !song.getAttribute('src')) { $('#songFile').click(); return; }
       const ac = ensureAudioCtx();
       if (ac && ac.state === 'suspended') { try { await ac.resume(); } catch {} }
@@ -2175,15 +2268,23 @@
       recTimer = setInterval(() => { const s = Math.floor((performance.now() - recStart) / 1000); $('#recLabel').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 250);
     }
 
+    function stopActiveAudioSource() {
+      if (recBufSrc) {
+        recBufSrc.onended = null;
+        try { recBufSrc.stop(); } catch {}
+        try { recBufSrc.disconnect(); } catch {}
+        recBufSrc = null;
+      }
+      if (!song.paused) song.pause();
+    }
+
+    // On Android Chrome, WebM (vp8,opus) reliably muxes WebAudio MediaStreamDestination music;
+    // on iOS Safari, native MP4 (avc1 + mp4a.40.2) is standard.
     function pickFallbackMime(withAudio) {
       const list = withAudio
-        ? [
-            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-            'video/mp4;codecs=avc1,mp4a.40.2',
-            'video/webm;codecs=vp8,opus',
-            'video/webm;codecs=vp9,opus',
-            'video/webm'
-          ]
+        ? (isIOS
+            ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
+            : ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2'])
         : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
       return list.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
     }
@@ -2193,8 +2294,11 @@
       let tracks = [...out.captureStream(30).getVideoTracks()], attachedAudio = false;
       if (wantAudio) {
         try {
-          const s = ensureAudioGraph();
-          const a = s ? s.getAudioTracks() : [];
+          const dest = ensureSongOut();
+          let stream = dest ? dest.stream : null;
+          // If no decoded AudioBuffer, fall back to <audio> element capture
+          if (!songDecodedBuf) stream = ensureElementFallbackGraph();
+          const a = stream ? stream.getAudioTracks() : [];
           if (a.length) { tracks = tracks.concat(a); attachedAudio = true; }
         } catch {}
       }
@@ -2211,7 +2315,7 @@
         const label = `${isMp4 ? 'MP4' : 'WebM'}${attachedAudio ? ' + Music' : ' (No audio)'}`;
         showSavedClip(blob, mime, ext, label);
       };
-      if (chosen.includes('webm')) mediaRec.start(1000); else mediaRec.start();
+      if (chosen.includes('webm')) mediaRec.start(500); else mediaRec.start();
       recMode = 'mediarecorder'; isRecording = true; startRecTimer(); return true;
     }
 
@@ -2287,7 +2391,7 @@
 
     function stopRec() {
       if (!isRecording) return;
-      if (songIsReady()) song.pause();
+      stopActiveAudioSource();
       if (recTimer) { clearInterval(recTimer); recTimer = null; }
       if (recMode === 'webcodecs') stopWebCodecsRec();
       else if (mediaRec && mediaRec.state !== 'inactive') { $('#recLabel').textContent = 'Saving…'; $('#rec').disabled = true; mediaRec.stop(); }
@@ -2295,12 +2399,11 @@
 
     $('#rec').addEventListener('click', async () => {
       if (isRecording) { stopRec(); return; }
+      stopActiveAudioSource();
       const ready = songIsReady();
       if (ready) {
         const ac = ensureAudioCtx();
         if (ac && ac.state === 'suspended') { try { await ac.resume(); } catch {} }
-        song.currentTime = 0;
-        song.play().catch(() => {});
         if (!songDecodedBuf && songArrayBuf) await decodeSongBuffer();
       }
       freshTake();
@@ -2308,11 +2411,27 @@
       const canWcAudio = Boolean(ready && wcAudioOk && songDecodedBuf && songDecodedBuf.sampleRate === wcAudioSr);
       const canWc = Boolean(!wcBroken && wcReady && (!ready || canWcAudio));
 
+      // Start playback directly via AudioBufferSourceNode -> speakers + songOut (100% immune to <audio> capture bugs!)
+      if (ready && songDecodedBuf && audioCtx) {
+        const dest = ensureSongOut();
+        recBufSrc = audioCtx.createBufferSource();
+        recBufSrc.buffer = songDecodedBuf;
+        recBufSrc.connect(audioCtx.destination);
+        if (dest) recBufSrc.connect(dest);
+        recAudioCtxStart = audioCtx.currentTime;
+        recBufSrc.onended = () => { if (isRecording) setTimeout(stopRec, 200); };
+        recBufSrc.start(0);
+      } else if (ready) {
+        song.currentTime = 0;
+        song.play().catch(() => {});
+      }
+
       let started = canWc ? startWebCodecsRec(canWcAudio, songDecodedBuf) : false;
       if (!started) {
-        if (ready) await new Promise((r) => setTimeout(r, 60));
+        if (ready) await new Promise((r) => setTimeout(r, 40));
         started = startMediaRecorderFallback(ready);
       }
+      if (!started) stopActiveAudioSource();
     });
 
     $('#share').addEventListener('click', async () => {
@@ -2365,6 +2484,23 @@
         try { segmenter.segmentForVideo(video, now, onMask); } catch {}
         lastSegMs = performance.now() - t0;
         nextSegAllowedAt = now + Math.max(16, lastSegMs * 1.35);
+      }
+
+      // Run AI HandLandmarker for hands-free camera swipe ONLY in Booth mode (zero false triggers!)
+      if (hands && !isLyrics && !trans && video.currentTime !== lastHandVidTime && now >= nextHandAllowedAt) {
+        lastHandVidTime = video.currentTime;
+        const k = 192 / Math.max(vw, vh);
+        const hw = Math.max(16, Math.round(vw * k)), hh = Math.max(16, Math.round(vh * k));
+        if (handIn.width !== hw || handIn.height !== hh) { handIn.width = hw; handIn.height = hh; }
+        handx.drawImage(video, 0, 0, hw, hh);
+        const t0 = performance.now();
+        try {
+          const r = hands.detectForVideo(handIn, now);
+          processHandLandmarks(r.landmarks, now);
+        } catch {}
+        lastHandMs = performance.now() - t0;
+        const activeHand = now - lastHandAt < 650;
+        nextHandAllowedAt = now + Math.max(activeHand ? 45 : 80, lastHandMs * 2.2);
       }
 
       if (isLyrics) {
@@ -2430,11 +2566,11 @@
 
     async function openTrack(track) {
       if (booting) return;
-      ensureAudioGraph();
+      ensureAudioCtx();
       activeTrack = track;
 
+      stopActiveAudioSource();
       if (songBlobUrl) { URL.revokeObjectURL(songBlobUrl); songBlobUrl = null; }
-      song.pause();
       song.currentTime = 0;
       hasSong = false;
       songMissing = false;
@@ -2481,6 +2617,9 @@
       configureUiForTrack(track);
       inMenu = false;
       nextSegAllowedAt = 0;
+      nextHandAllowedAt = 0;
+      handHist.length = 0;
+      handCooldown = performance.now() + 900;
       $('#start').classList.add('hide');
       $('#topBar').hidden = false;
       $('#controls').hidden = false;
@@ -2491,11 +2630,12 @@
 
     $('#menuBtn').addEventListener('click', () => {
       if (isRecording) stopRec();
-      song.pause();
+      stopActiveAudioSource();
       inMenu = true;
       trans = null;
       sceneState = null;
       mode = 'normal';
+      handHist.length = 0;
       $('#topBar').hidden = true;
       $('#hint').hidden = true;
       $('#controls').hidden = true;
