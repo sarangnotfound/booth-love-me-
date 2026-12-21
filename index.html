@@ -10,7 +10,7 @@
   <title>love me booth</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400;1,6..96,500&family=Inter:wght@400;500;600;700;800&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400;1,6..96,500&family=Inter:wght@400;500;600;700;800&family=Pinyon+Script&display=swap" rel="stylesheet">
   <style>
     :root {
       --cream: #f5efe6;
@@ -137,7 +137,7 @@
       background: rgba(255, 248, 238, 0.055);
       color: var(--cream);
       border-radius: 16px;
-      padding: 14px 16px;
+      padding: 13px 16px;
       display: flex;
       align-items: center;
       gap: 14px;
@@ -171,7 +171,7 @@
     .tk-title {
       font-family: var(--serif);
       font-style: italic;
-      font-size: 1.24rem;
+      font-size: 1.22rem;
       line-height: 1.15;
       white-space: nowrap;
       overflow: hidden;
@@ -566,7 +566,7 @@
   </div>
 
   <script type="module">
-    /* ═══════════════════ TRACKS (put song4.m4a or song4.mp3 in your repo root) ═══════════════════ */
+    /* ═══════════════════ TRACKS (Song 04 = song4.m4a/mp3 · Song 05 = song5.m4a/mp3) ═══════════════════ */
     const TRACKS = [
       {
         id: 'love-me-booth',
@@ -634,7 +634,7 @@
         id: 'ransom',
         num: '04',
         title: 'Ransom',
-        subtitle: 'gangster & police sirens behind you',
+        subtitle: 'gangster & police sirens · song4.m4a',
         tag: 'Police',
         type: 'lyrics',
         theme: 'police',
@@ -652,6 +652,58 @@
 [00:16.40] I see two twin opps, leave 'em on a banner
 [00:18.90] I got two thick thots, wanna link the gang, yeah
 [00:21.40] I got red, I got blue, what you want?
+        `
+      },
+      {
+        id: 'casa-tequila',
+        num: '05',
+        title: 'Casa Tequila',
+        subtitle: 'kinetic red & outline lyrics · song5.m4a',
+        tag: 'Kinetic',
+        type: 'lyrics',
+        theme: 'kinetic',
+        src: './song5.m4a',
+        lrcFile: './song5.lrc',
+        offset: 0,
+        lrc: `
+[00:00.00] {r} TERE VODKA
+[00:00.55] {r} KAHA GAYI
+[00:01.00] {r} KYA HUA
+[00:01.45] {r} BIKI NI
+[00:01.90] {r} CHAL KAAM
+[00:02.35] {r} BAND KAR
+[00:02.85] {r} PEHAN AAJA
+[00:03.40] {r} BIKINI
+[00:03.90] {r} RAKHLU KYA
+[00:04.45] {r} KAAM PE
+[00:05.00] {r} LELIYO
+[00:05.55] {r} SALARY
+[00:06.10] {w} AAYA JO MAI WAPAS
+[00:07.00] {w} INKI SAKALE BHI
+[00:07.80] {o} DIKHI NI
+[00:08.50] {w} BAITHA MAI
+[00:09.00] {o} TOH PEAK PE
+[00:09.75] {w} TAMASHA
+[00:10.20] {o} DEKHUNGA
+[00:10.80] {w} MOTA PAISA
+[00:11.30] {o} HAI KAMAYA
+[00:11.95] {w} MOTA PAISO
+[00:12.40] {o} FAEKUNGA
+[00:13.00] {w} BINA PIYE
+[00:13.45] {w} UDU MAI
+[00:14.00] {w} MUJHE NICHE
+[00:14.45] {w} KHICHO NA
+[00:15.05] {w} DAARU PEENI
+[00:15.50] {w} CHORI MAINE
+[00:16.05] {w} AB BAS
+[00:16.50] {w} BAECHUNGA
+[00:17.20] {c} CASA
+[00:17.85] {r} TUPKA
+[00:18.45] {q} TEQUILA
+[00:19.00] {d} CASA CASA
+[00:21.70] {r} TUPKA
+[00:22.40] {q} TEQUILA
+[00:23.00] {d} CASA CASA
         `
       }
     ];
@@ -779,6 +831,7 @@
     let parsedLyrics = [];
     let lyricCacheKey = '';
     let lyricLineSprite = null;
+    let lyricEchoSprite = null;
     let inMenu = true;
     let booting = false;
 
@@ -792,6 +845,7 @@
       lyricScale = clamp(Math.round((lyricScale + delta) * 100) / 100, 0.55, 1.85);
       lyricCacheKey = '';
       lyricLineSprite = null;
+      lyricEchoSprite = null;
       try { localStorage.setItem('lmb_lyric_scale', String(lyricScale)); } catch {}
       toast(`Lyrics size ${Math.round(lyricScale * 100)}%`, 1400);
     }
@@ -802,6 +856,7 @@
     const SERIF_BOLD = (s) => `italic 600 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
     const SERIF_REG = (s) => `400 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
     const BOLD_SANS = (s) => `800 ${Math.max(8, Math.round(s))}px "Inter", -apple-system, system-ui, sans-serif`;
+    const IMPACT = (s) => `400 ${Math.max(10, Math.round(s))}px "Anton", Impact, "Arial Black", sans-serif`;
     const SCRIPT = (s) => `${Math.max(8, Math.round(s))}px "Pinyon Script", cursive`;
 
     function buildPoliceSprites() {
@@ -842,13 +897,16 @@
       for (const row of raw) {
         const matches = [...row.matchAll(rx)];
         if (!matches.length) continue;
-        const lyric = row.replace(rx, '').trim();
+        let lyric = row.replace(rx, '').trim();
+        let tag = '';
+        const tm = lyric.match(/^\{(r|w|o|c|q|d)\}\s*/);
+        if (tm) { tag = tm[1]; lyric = lyric.slice(tm[0].length); }
         if (!lyric) continue;
         for (const m of matches) {
           const min = Number(m[1]);
           const sec = Number(m[2]);
           const frac = m[3] ? Number('0.' + m[3]) : 0;
-          lines.push({ t: min * 60 + sec + frac, text: lyric });
+          lines.push({ t: min * 60 + sec + frac, text: lyric, tag });
         }
       }
       lines.sort((a, b) => a.t - b.t);
@@ -882,6 +940,7 @@
       parsedLyrics = [];
       lyricCacheKey = '';
       lyricLineSprite = null;
+      lyricEchoSprite = null;
       if (track.type !== 'lyrics') return;
 
       if (track.lrc && /\[\d{1,2}:\d{2}/.test(track.lrc)) {
@@ -924,27 +983,21 @@
       return outLines;
     }
 
-    function getSongClock() {
-      if (isRecording && recBufSrc && audioCtx) {
-        return Math.max(0, audioCtx.currentTime - recAudioCtxStart);
-      }
-      return song.currentTime;
-    }
-
     function renderIdleLyricTitle(c, track) {
       const p = isPortraitFrame();
       const s = (p ? W : U) * (p ? 0.14 : 0.13) * lyricScale;
-      const font = track.theme === 'police'
-        ? BOLD_SANS(s * 0.85)
-        : (track.theme === 'flash' ? SERIF_BOLD(s) : SERIF(s));
+      const font = track.theme === 'kinetic'
+        ? IMPACT(s * 0.95)
+        : (track.theme === 'police' ? BOLD_SANS(s * 0.85) : (track.theme === 'flash' ? SERIF_BOLD(s) : SERIF(s)));
       c.save();
       c.font = font;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.shadowColor = 'rgba(0, 0, 0, 0.55)';
       c.shadowBlur = s * 0.16;
-      c.fillStyle = track.theme === 'police' ? '#ffffff' : 'rgba(255, 250, 243, 0.94)';
-      c.fillText(track.theme === 'police' ? track.title.toUpperCase() : track.title, W * 0.5, H * (p ? 0.36 : 0.45));
+      c.fillStyle = track.theme === 'kinetic' ? '#e2121f' : (track.theme === 'police' ? '#ffffff' : 'rgba(255, 250, 243, 0.94)');
+      const lbl = (track.theme === 'police' || track.theme === 'kinetic') ? track.title.toUpperCase() : track.title;
+      c.fillText(lbl, W * 0.5, H * (p ? 0.36 : 0.45));
       c.restore();
     }
 
@@ -966,6 +1019,101 @@
         c.drawImage(policeTape, -policeTape.width * 0.5, -policeTape.height * 0.5);
       }
       c.restore();
+    }
+
+    function buildKineticPair(text, tag, maxW, p) {
+      const upper = text.toUpperCase();
+      let size = (p ? W : U) * (p ? 0.175 : 0.165) * lyricScale;
+      const font = IMPACT(size);
+      sx.font = font;
+
+      if (tag === 'c') {
+        // Staggered CA / SA kinetic split
+        const cw = Math.ceil(sx.measureText('CASA').width + size * 1.4);
+        const ch = Math.ceil(size * 2.3);
+        const fg = makeSprite(cw, ch, (g) => {
+          g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.shadowColor = 'rgba(0,0,0,0.48)'; g.shadowBlur = size * 0.12;
+          g.fillStyle = '#ffffff';
+          g.fillText('CA', size * 0.42, -size * 0.48);
+          g.fillText('SA', -size * 0.42, size * 0.48);
+        });
+        return { fg, bg: null };
+      }
+
+      if (tag === 'd') {
+        // Double-stacked CASA CASA: top hollow red outline + bottom solid bright red
+        const testW = sx.measureText(upper).width || 1;
+        if (testW > maxW) size *= maxW / testW;
+        const df = IMPACT(size);
+        sx.font = df;
+        const w = Math.ceil(sx.measureText(upper).width + size * 0.5);
+        const lh = size * 0.94;
+        const h = Math.ceil(lh * 2 + size * 0.5);
+        const fg = makeSprite(w, h, (g) => {
+          g.font = df; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineJoin = 'round';
+          g.strokeStyle = '#e2121f';
+          g.lineWidth = Math.max(2, size * 0.032);
+          g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = size * 0.1;
+          g.strokeText(upper, 0, -lh * 0.5);
+          g.fillStyle = '#e2121f';
+          g.fillText(upper, 0, lh * 0.5);
+        });
+        const bg = makeSprite(w, h, (g) => {
+          g.font = df; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillStyle = 'rgba(180, 12, 22, 0.24)';
+          g.fillText(upper, 0, -lh * 0.5);
+          g.fillText(upper, 0, lh * 0.5);
+        });
+        return { fg, bg };
+      }
+
+      // Single-line fit for rapid kinetic impact words
+      const singleW = sx.measureText(upper).width || 1;
+      if (singleW > maxW) size *= maxW / singleW;
+      const kf = IMPACT(size);
+      sx.font = kf;
+      const tw = sx.measureText(upper).width || 1;
+      const sw = Math.ceil(tw + size * 0.9);
+      const sh = Math.ceil(size * 1.45);
+
+      const fg = makeSprite(sw, sh, (g) => {
+        g.font = kf; g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (tag === 'q') g.transform(1, 0, -0.22, 1, 0, 0);
+        g.shadowColor = 'rgba(0, 0, 0, 0.52)'; g.shadowBlur = size * 0.12;
+        if (tag === 'o') {
+          g.lineJoin = 'round';
+          g.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+          g.lineWidth = Math.max(3, size * 0.065);
+          g.strokeText(upper, 0, 0);
+          g.strokeStyle = '#ffffff';
+          g.lineWidth = Math.max(1.8, size * 0.032);
+          g.strokeText(upper, 0, 0);
+        } else {
+          g.fillStyle = tag === 'r' ? '#e2121f' : '#ffffff';
+          g.fillText(upper, 0, 0);
+        }
+      });
+
+      const bg = makeSprite(sw, sh, (g) => {
+        g.font = kf; g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (tag === 'q') g.transform(1, 0, -0.22, 1, 0, 0);
+        if (tag === 'r') {
+          g.fillStyle = 'rgba(185, 12, 24, 0.28)';
+          g.fillText(upper, 0, 0);
+        } else if (tag === 'q') {
+          g.fillStyle = 'rgba(220, 220, 228, 0.28)';
+          g.fillText(upper, 0, 0);
+        } else {
+          g.lineJoin = 'round';
+          g.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+          g.lineWidth = Math.max(1.5, size * 0.025);
+          g.strokeText(upper, 0, 0);
+        }
+      });
+
+      return { fg, bg };
     }
 
     function renderLyricsBehind(c, track, vw, vh) {
@@ -993,14 +1141,42 @@
       const cur = parsedLyrics[idx];
       const prev = idx > 0 ? parsedLyrics[idx - 1] : null;
       const nextT = idx + 1 < parsedLyrics.length ? parsedLyrics[idx + 1].t : cur.t + 4.0;
-      const dur = Math.max(0.55, nextT - cur.t);
+      const dur = Math.max(0.35, nextT - cur.t);
       const age = Math.max(0, ct - cur.t);
       const prog = clamp(age / dur, 0, 1);
 
       const theme = track.theme || 'typewriter';
       const maxW = W * (p ? 0.88 : 0.82);
 
-      if (theme === 'typewriter') {
+      if (theme === 'kinetic') {
+        const tag = cur.tag || 'w';
+        const key = `${track.id}:${idx}:${W}x${H}:${lyricScale}`;
+        if (lyricCacheKey !== key || !lyricLineSprite) {
+          lyricCacheKey = key;
+          const pair = buildKineticPair(cur.text, tag, maxW, p);
+          lyricLineSprite = pair.fg;
+          lyricEchoSprite = pair.bg;
+        }
+        const cy = H * (p ? 0.36 : 0.46);
+        const snap = 1.12 - 0.12 * easeOutCubic(age / 0.1);
+        const echoSc = (tag === 'q' ? 1.45 : 1.52) + prog * 0.25;
+        const jx = tag === 'd' ? Math.sin(age * 42) * W * 0.012 : 0;
+
+        if (lyricEchoSprite) {
+          c.save();
+          c.translate(W * 0.5, cy);
+          c.scale(echoSc, echoSc);
+          c.globalAlpha = 0.85 * (1 - prog * 0.35);
+          c.drawImage(lyricEchoSprite, -lyricEchoSprite.width * 0.5, -lyricEchoSprite.height * 0.5);
+          c.restore();
+        }
+        c.save();
+        c.translate(W * 0.5 + jx, cy);
+        c.scale(snap, snap);
+        c.globalAlpha = easeOutCubic(age / 0.05);
+        c.drawImage(lyricLineSprite, -lyricLineSprite.width * 0.5, -lyricLineSprite.height * 0.5);
+        c.restore();
+      } else if (theme === 'typewriter') {
         const size = (p ? W : U) * (p ? 0.095 : 0.092) * lyricScale;
         const font = SERIF(size);
         const lh = size * 1.18;
@@ -1299,6 +1475,7 @@
       W = w; H = h; U = Math.min(W, H);
       lyricCacheKey = '';
       lyricLineSprite = null;
+      lyricEchoSprite = null;
       policeRedGlow = null;
       buildBehindSprite();
       if (sceneState) { sceneState.big = null; sceneState.wall = null; }
@@ -1904,7 +2081,6 @@
     function processHandLandmarks(lms, now) {
       if (!lms || !lms.length) return;
       const lm = lms[0];
-      // Mirrored palm center (wrist + 4 knuckle bases)
       const hx = 1 - (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) * 0.2;
       const hy = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) * 0.2;
       if (handHist.length && now - handHist[handHist.length - 1].t > 360) handHist.length = 0;
@@ -1921,7 +2097,6 @@
       }
     }
 
-    // Touch drag on screen still works too if desired
     let pointerActive = false, pointerId = null, dragStartX = 0, dragStartY = 0;
     let lastX = 0, lastY = 0, lastT = 0, prevX = 0, prevY = 0, prevT = 0, swipeLocked = false;
 
@@ -2278,8 +2453,6 @@
       if (!song.paused) song.pause();
     }
 
-    // On Android Chrome, WebM (vp8,opus) reliably muxes WebAudio MediaStreamDestination music;
-    // on iOS Safari, native MP4 (avc1 + mp4a.40.2) is standard.
     function pickFallbackMime(withAudio) {
       const list = withAudio
         ? (isIOS
@@ -2296,7 +2469,6 @@
         try {
           const dest = ensureSongOut();
           let stream = dest ? dest.stream : null;
-          // If no decoded AudioBuffer, fall back to <audio> element capture
           if (!songDecodedBuf) stream = ensureElementFallbackGraph();
           const a = stream ? stream.getAudioTracks() : [];
           if (a.length) { tracks = tracks.concat(a); attachedAudio = true; }
@@ -2411,7 +2583,6 @@
       const canWcAudio = Boolean(ready && wcAudioOk && songDecodedBuf && songDecodedBuf.sampleRate === wcAudioSr);
       const canWc = Boolean(!wcBroken && wcReady && (!ready || canWcAudio));
 
-      // Start playback directly via AudioBufferSourceNode -> speakers + songOut (100% immune to <audio> capture bugs!)
       if (ready && songDecodedBuf && audioCtx) {
         const dest = ensureSongOut();
         recBufSrc = audioCtx.createBufferSource();
@@ -2486,7 +2657,6 @@
         nextSegAllowedAt = now + Math.max(16, lastSegMs * 1.35);
       }
 
-      // Run AI HandLandmarker for hands-free camera swipe ONLY in Booth mode (zero false triggers!)
       if (hands && !isLyrics && !trans && video.currentTime !== lastHandVidTime && now >= nextHandAllowedAt) {
         lastHandVidTime = video.currentTime;
         const k = 192 / Math.max(vw, vh);
