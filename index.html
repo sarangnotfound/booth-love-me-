@@ -10,7 +10,7 @@
   <title>love me booth</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400;1,6..96,500&family=Inter:wght@400;500;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400;1,6..96,500&family=Inter:wght@400;500;600;700;800&family=Pinyon+Script&display=swap" rel="stylesheet">
   <style>
     :root {
       --cream: #f5efe6;
@@ -70,7 +70,7 @@
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(ellipse at center, transparent 62%, rgba(16, 10, 8, 0.28) 100%);
+      background: radial-gradient(ellipse at center, transparent 66%, rgba(16, 10, 8, 0.2) 100%);
       z-index: 2;
     }
 
@@ -264,22 +264,6 @@
     }
     button.pill { cursor: pointer; }
     button.pill:active { transform: scale(0.95); }
-    button.pill.on-soft {
-      background: var(--cream);
-      color: var(--ink);
-      font-weight: 500;
-    }
-    .wave-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(245, 239, 230, 0.35);
-      display: inline-block;
-    }
-    button.pill.on-soft .wave-dot {
-      background: #1a9b4c;
-      box-shadow: 0 0 6px rgba(26, 155, 76, 0.7);
-    }
     #status:empty { display: none; }
 
     #trackTitlePill {
@@ -527,7 +511,7 @@
 
   <div id="start">
     <h1>Love me</h1>
-    <p class="sub">Pick the classic swipe booth or a synced-lyrics track to record with you in front.</p>
+    <p class="sub">Pick the swipe booth or a synced-lyrics track to record with you in front.</p>
     <div id="trackIndex"></div>
     <div id="startErr" hidden></div>
   </div>
@@ -537,7 +521,6 @@
       <button id="menuBtn" class="pill" title="Back to song index">← Menu</button>
       <div id="status" class="pill"></div>
       <div id="stats" class="pill">-- fps</div>
-      <button id="waveBtn" class="pill" title="Enable hands-free camera wave wipe"><span class="wave-dot"></span><span id="waveLabel">Wave: Off</span></button>
     </div>
     <div id="trackTitlePill" class="pill" hidden></div>
     <div id="scenePills" role="tablist" aria-label="Worlds">
@@ -557,7 +540,6 @@
   <div id="toast"></div>
 
   <div id="controls" hidden>
-    <button id="wipeBtn" class="ctrl-btn" title="Next step (world / blank)">⇄<span class="hide-xs"> Next</span></button>
     <button id="szDownBtn" class="ctrl-btn" hidden title="Smaller lyrics">A−</button>
     <button id="szUpBtn" class="ctrl-btn" hidden title="Larger lyrics">A+</button>
     <button id="fitBtn" class="ctrl-btn on-soft" title="Switch between full screen (Fill) and full uncropped camera view (Fit)">Fill</button>
@@ -584,13 +566,13 @@
   </div>
 
   <script type="module">
-    /* ═══════════════════ TRACKS (add more songs right here!) ═══════════════════ */
+    /* ═══════════════════ TRACKS (put song4.m4a or song4.mp3 in your repo root) ═══════════════════ */
     const TRACKS = [
       {
         id: 'love-me-booth',
         num: '01',
         title: 'Love me booth',
-        subtitle: '8 swipe worlds · letters, neon, texts & more',
+        subtitle: 'hand-swipe only · 8 worlds in sequence',
         tag: 'Booth',
         type: 'booth',
         featured: true,
@@ -645,24 +627,33 @@
 [00:05.60] sto con la mia baddie in festa
 [00:06.80] con la mia baddie in giro
 [00:08.00] sto con la mia baddie in festa
-[00:10.20] con la mia baddie in giro
+[00:09.20] con la mia baddie in giro
         `
-      }
-      /* Copy a block above to add Song 04, 05, etc.
-      , {
-        id: 'song-4',
+      },
+      {
+        id: 'ransom',
         num: '04',
-        title: 'Your Song 4',
-        subtitle: 'synced lyrics behind you',
-        tag: 'Lyrics',
+        title: 'Ransom',
+        subtitle: 'gangster & police sirens behind you',
+        tag: 'Police',
         type: 'lyrics',
-        theme: 'editorial',
+        theme: 'police',
         src: './song4.m4a',
         lrcFile: './song4.lrc',
         offset: 0,
-        lrc: ''
+        lrc: `
+[00:00.20] I got black, I got white, what you want?
+[00:02.40] Hop outside a Ghost and hop up in a Phantom
+[00:04.90] I know I'm 'bout to blow, I ain't dumb
+[00:07.10] They try to take my flow, I take they ass for ransom
+[00:09.60] I know that I'm gone
+[00:11.10] They see me blowing up, now they say they want some
+[00:13.80] I got two twin Glocks, turn you to a dancer
+[00:16.40] I see two twin opps, leave 'em on a banner
+[00:18.90] I got two thick thots, wanna link the gang, yeah
+[00:21.40] I got red, I got blue, what you want?
+        `
       }
-      */
     ];
 
     /* ═══════════════════ booth settings ═══════════════════ */
@@ -753,7 +744,6 @@
     const sceneCv = mk(), sx = sceneCv.getContext('2d', { alpha: false });
     const personCv = mk(), px = personCv.getContext('2d');
     const snapCv = mk(), snapx = snapCv.getContext('2d', { alpha: false });
-    const motCv = mk(32, 18), motx = motCv.getContext('2d', { willReadFrequently: true });
 
     const bgTex = mk(1, 1);
     const fgTex = mk(1, 1);
@@ -773,6 +763,7 @@
     let W = 2, H = 2, U = 2;
     let behindSprite = null;
     let heartSprites = null;
+    let policeRedGlow = null, policeBlueGlow = null, policeTape = null;
     let isRecording = false;
     let fitMode = 'fill';
     let userLockedFit = false;
@@ -780,7 +771,6 @@
     let lastScreenPortrait = null;
     let restartingCam = false;
     let orientTimer = null;
-    let motionSwipe = false;
 
     let activeTrack = TRACKS[0];
     let parsedLyrics = [];
@@ -808,7 +798,38 @@
     const SERIF = (s) => `italic 400 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
     const SERIF_BOLD = (s) => `italic 600 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
     const SERIF_REG = (s) => `400 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
+    const BOLD_SANS = (s) => `800 ${Math.max(8, Math.round(s))}px "Inter", -apple-system, system-ui, sans-serif`;
     const SCRIPT = (s) => `${Math.max(8, Math.round(s))}px "Pinyon Script", cursive`;
+
+    function buildPoliceSprites() {
+      const mkGlow = (r, g, b) => makeSprite(256, 256, (c) => {
+        const grad = c.createRadialGradient(0, 0, 10, 0, 0, 124);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.62)`);
+        grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, 0.24)`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        c.fillStyle = grad;
+        c.fillRect(-128, -128, 256, 256);
+      });
+      policeRedGlow = mkGlow(255, 28, 56);
+      policeBlueGlow = mkGlow(28, 114, 255);
+
+      const tapeW = Math.max(240, W || 480);
+      const tapeH = Math.max(20, Math.round((U || 480) * 0.055));
+      const tCv = mk(tapeW, tapeH);
+      const tg = tCv.getContext('2d');
+      tg.fillStyle = 'rgba(245, 196, 18, 0.9)';
+      tg.fillRect(0, 0, tapeW, tapeH);
+      tg.fillStyle = '#140f0d';
+      tg.font = `800 ${Math.round(tapeH * 0.56)}px "Inter", system-ui, sans-serif`;
+      tg.textAlign = 'left';
+      tg.textBaseline = 'middle';
+      const label = 'POLICE LINE · DO NOT CROSS · ';
+      const lw = tg.measureText(label).width || 120;
+      for (let x = 0; x < tapeW + lw; x += lw) {
+        tg.fillText(label, x, tapeH * 0.54);
+      }
+      policeTape = tCv;
+    }
 
     function parseLrc(text) {
       if (!text || typeof text !== 'string') return [];
@@ -903,26 +924,51 @@
     function renderIdleLyricTitle(c, track) {
       const p = isPortraitFrame();
       const s = (p ? W : U) * (p ? 0.14 : 0.13) * lyricScale;
-      const font = track.theme === 'flash' ? SERIF_BOLD(s) : SERIF(s);
+      const font = track.theme === 'police'
+        ? BOLD_SANS(s * 0.85)
+        : (track.theme === 'flash' ? SERIF_BOLD(s) : SERIF(s));
       c.save();
       c.font = font;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillStyle = track.theme === 'flash' ? 'rgba(255, 250, 243, 0.9)' : 'rgba(245, 239, 230, 0.85)';
-      c.fillText(track.title, W * 0.5, H * (p ? 0.36 : 0.45));
+      c.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      c.shadowBlur = s * 0.16;
+      c.fillStyle = track.theme === 'police' ? '#ffffff' : 'rgba(255, 250, 243, 0.94)';
+      c.fillText(track.theme === 'police' ? track.title.toUpperCase() : track.title, W * 0.5, H * (p ? 0.36 : 0.45));
+      c.restore();
+    }
+
+    function drawPoliceBackdrop(c, ct) {
+      if (!policeRedGlow || !policeBlueGlow) buildPoliceSprites();
+      const p = isPortraitFrame();
+      const redPulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(ct * 14), 2);
+      const bluePulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(ct * 14 + Math.PI), 2);
+      const gw = U * (p ? 1.15 : 0.95);
+      c.save();
+      c.globalAlpha = redPulse;
+      c.drawImage(policeRedGlow, W * 0.16 - gw * 0.5, H * 0.26 - gw * 0.5, gw, gw);
+      c.globalAlpha = bluePulse;
+      c.drawImage(policeBlueGlow, W * 0.84 - gw * 0.5, H * 0.26 - gw * 0.5, gw, gw);
+      if (policeTape) {
+        c.globalAlpha = 0.82;
+        c.translate(W * 0.5, H * (p ? 0.18 : 0.16));
+        c.rotate(-0.045);
+        c.drawImage(policeTape, -policeTape.width * 0.5, -policeTape.height * 0.5);
+      }
       c.restore();
     }
 
     function renderLyricsBehind(c, track, vw, vh) {
+      // Draw raw video with ZERO darkening scrim so subject & background match 100% in brightness!
       cover(c, video, vw, vh, true);
-      c.fillStyle = track.theme === 'flash'
-        ? 'rgba(14, 9, 10, 0.32)'
-        : 'rgba(22, 16, 13, 0.24)';
-      c.fillRect(0, 0, W, H);
 
       const p = isPortraitFrame();
       const ct = song.currentTime + (track.offset || 0);
       const started = !song.paused || song.currentTime > 0.05;
+
+      if (track.theme === 'police') {
+        drawPoliceBackdrop(c, started ? ct : performance.now() / 1000);
+      }
 
       if (!parsedLyrics.length || !started || ct < parsedLyrics[0].t - 0.15) {
         renderIdleLyricTitle(c, track);
@@ -957,14 +1003,16 @@
         const baseY = H * (p ? 0.32 : 0.42);
 
         if (prev && age < dur * 0.75) {
-          const pa = 0.42 * (1 - clamp(age / (dur * 0.75), 0, 1));
+          const pa = 0.48 * (1 - clamp(age / (dur * 0.75), 0, 1));
           if (pa > 0.02) {
             c.save();
             c.globalAlpha = pa;
             c.font = SERIF(size * 0.62);
             c.textAlign = 'center';
             c.textBaseline = 'middle';
-            c.fillStyle = '#f5efe6';
+            c.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            c.shadowBlur = size * 0.12;
+            c.fillStyle = '#fffaf3';
             c.fillText(prev.text, W * 0.5, baseY - lh * 1.05 - age * size * 0.12);
             c.restore();
           }
@@ -975,6 +1023,8 @@
         c.font = font;
         c.textAlign = 'left';
         c.textBaseline = 'alphabetic';
+        c.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        c.shadowBlur = size * 0.14;
         let used = 0;
         const startY = baseY - ((lines.length - 1) * lh) * 0.35;
         lines.forEach((ln, i) => {
@@ -984,7 +1034,7 @@
           const y0 = startY + i * lh;
           if (k > 0) {
             const sub = ln.slice(0, k);
-            c.fillStyle = '#f5efe6';
+            c.fillStyle = '#fffaf3';
             c.fillText(sub, x0, y0);
             const isCursorLine = (k < ln.length) || (i === lines.length - 1);
             if (isCursorLine && (revealCount < totalChars || ((ct * 2.5) | 0) % 2 === 0)) {
@@ -994,6 +1044,43 @@
           }
           used += ln.length + 1;
         });
+        c.restore();
+      } else if (theme === 'police') {
+        const key = `${track.id}:${idx}:${W}x${H}:${lyricScale}`;
+        if (lyricCacheKey !== key || !lyricLineSprite) {
+          lyricCacheKey = key;
+          const size = (p ? W : U) * (p ? 0.095 : 0.1) * lyricScale;
+          const font = BOLD_SANS(size);
+          sx.font = font;
+          const lines = wrapLines(sx, cur.text.toUpperCase(), maxW, 3);
+          const lh = size * 1.06;
+          const mod = idx % 3;
+          const col = mod === 0 ? '#ffffff' : mod === 1 ? '#ff2a4b' : '#3a8bff';
+          const glow = mod === 0 ? 'rgba(0, 0, 0, 0.75)' : mod === 1 ? 'rgba(255, 24, 52, 0.85)' : 'rgba(28, 114, 255, 0.85)';
+          const widest = Math.max(...lines.map((l) => sx.measureText(l).width)) || 1;
+          lyricLineSprite = makeSprite(widest + size * 1.2, lines.length * lh + size * 1.3, (g) => {
+            g.font = font;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.lineJoin = 'round';
+            g.strokeStyle = 'rgba(12, 10, 12, 0.78)';
+            g.lineWidth = Math.max(3, size * 0.12);
+            g.fillStyle = col;
+            g.shadowColor = glow;
+            lines.forEach((ln, i) => {
+              const ly = (i - (lines.length - 1) * 0.5) * lh;
+              g.shadowBlur = size * 0.36; g.strokeText(ln, 0, ly);
+              g.shadowBlur = size * 0.12; g.fillText(ln, 0, ly);
+            });
+          });
+        }
+        const punch = 1.12 - 0.12 * easeOutCubic(age / 0.14);
+        const a = easeOutCubic(age / 0.07) * (prog > 0.9 ? 1 - (prog - 0.9) / 0.1 : 1);
+        c.save();
+        c.translate(W * 0.5, H * (p ? 0.35 : 0.45));
+        c.scale(punch, punch);
+        c.globalAlpha = clamp(a, 0, 1);
+        c.drawImage(lyricLineSprite, -lyricLineSprite.width * 0.5, -lyricLineSprite.height * 0.5);
         c.restore();
       } else if (theme === 'flash') {
         const key = `${track.id}:${idx}:${W}x${H}:${lyricScale}`;
@@ -1005,7 +1092,7 @@
           const lines = wrapLines(sx, cur.text.toUpperCase(), maxW, 3);
           const lh = size * 1.02;
           const col = idx % 2 === 0 ? '#fffaf3' : '#ff2e54';
-          const glow = idx % 2 === 0 ? 'rgba(255, 245, 232, 0.75)' : 'rgba(255, 46, 84, 0.75)';
+          const glow = idx % 2 === 0 ? 'rgba(20, 12, 10, 0.72)' : 'rgba(255, 46, 84, 0.8)';
           const widest = Math.max(...lines.map((l) => sx.measureText(l).width)) || 1;
           lyricLineSprite = makeSprite(widest + size * 1.2, lines.length * lh + size * 1.3, (g) => {
             g.font = font;
@@ -1015,7 +1102,7 @@
             g.shadowColor = glow;
             lines.forEach((ln, i) => {
               const ly = (i - (lines.length - 1) * 0.5) * lh;
-              g.shadowBlur = size * 0.4; g.fillText(ln, 0, ly);
+              g.shadowBlur = size * 0.35; g.fillText(ln, 0, ly);
               g.shadowBlur = size * 0.1; g.fillText(ln, 0, ly);
             });
           });
@@ -1035,11 +1122,13 @@
         c.font = font;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
+        c.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        c.shadowBlur = size * 0.12;
         const lines = wrapLines(c, cur.text, maxW, 3);
         const lh = size * 0.92;
         const drift = (1 - easeOutCubic(age / 0.45)) * size * 0.45 - prog * size * 0.16;
         c.globalAlpha = easeOutCubic(age / 0.25) * (prog > 0.88 ? 1 - (prog - 0.88) / 0.12 : 1);
-        c.fillStyle = '#f5efe6';
+        c.fillStyle = '#fffaf3';
         lines.forEach((ln, i) => c.fillText(ln, W * 0.5, H * (p ? 0.33 : 0.44) + drift + (i - (lines.length - 1) * 0.5) * lh));
         c.restore();
       } else {
@@ -1049,11 +1138,13 @@
         c.font = font;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
+        c.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        c.shadowBlur = size * 0.12;
         const lines = wrapLines(c, cur.text, maxW, 3);
         const lh = size * 1.06;
         const rise = (1 - easeOutCubic(age / 0.3)) * size * 0.4;
         c.globalAlpha = easeOutCubic(age / 0.2) * (prog > 0.88 ? 1 - (prog - 0.88) / 0.12 : 1);
-        c.fillStyle = idx % 2 === 0 ? '#f5efe6' : '#c81e34';
+        c.fillStyle = idx % 2 === 0 ? '#fffaf3' : '#ff2e4c';
         lines.forEach((ln, i) => c.fillText(ln, W * 0.5, H * (p ? 0.33 : 0.44) + rise + (i - (lines.length - 1) * 0.5) * lh));
         c.restore();
       }
@@ -1199,6 +1290,7 @@
       W = w; H = h; U = Math.min(W, H);
       lyricCacheKey = '';
       lyricLineSprite = null;
+      policeRedGlow = null;
       buildBehindSprite();
       if (sceneState) { sceneState.big = null; sceneState.wall = null; }
     }
@@ -1270,15 +1362,6 @@
       fitMode = fitMode === 'fit' ? 'fill' : 'fit';
       syncFitBtn();
       resize();
-    });
-
-    $('#waveBtn').addEventListener('click', () => {
-      if (activeTrack.type !== 'booth') return;
-      motionSwipe = !motionSwipe;
-      $('#waveLabel').textContent = motionSwipe ? 'Wave: On' : 'Wave: Off';
-      $('#waveBtn').classList.toggle('on-soft', motionSwipe);
-      motionHist.length = 0; track.length = 0; baseLum = null; prevLum = null;
-      toast(motionSwipe ? 'Wave in any direction to cycle worlds' : 'Hand wave turned off');
     });
 
     function cover(c, src, sw, sh, mirror = true) {
@@ -1514,7 +1597,6 @@
     function drawWall(c, dt) {
       const st = sceneState;
       if (!st.wall) st.wall = buildWallSprites();
-      c.fillStyle = 'rgba(20, 13, 11, 0.2)'; c.fillRect(0, 0, W, H);
       for (let i = 0; i < st.wall.length; i++) {
         const row = st.wall[i];
         row.offset = (row.offset + row.speed * dt) % row.unitW;
@@ -1653,7 +1735,7 @@
         if ((conf[0] + conf[w - 1]) * 0.5 > conf[(Math.round(h * 0.55) * w) + (w >> 1)] + 0.35) invertMask = true;
       }
       const inv = invertMask;
-      for (let i = 0, j = 3; i < conf.length; i++, j += 4) d[j] = (smoothstep(0.32, 0.7, inv ? 1 - conf[i] : conf[i]) * 255) | 0;
+      for (let i = 0, j = 3; i < conf.length; i++, j += 4) d[j] = (smoothstep(0.36, 0.68, inv ? 1 - conf[i] : conf[i]) * 255) | 0;
       cmx.putImageData(maskImg, 0, 0); activeMaskCv = cpuMaskCv;
     }
 
@@ -1694,8 +1776,8 @@
     }
     fallbackMask();
 
-    let mode = 'normal', nextSceneIdx = 0, trans = null, waveCooldown = 0, swiped = false, readyAt = Infinity;
-    const motionHist = [];
+    /* ─────────── ONLY manual hand-swipe on screen for Love me booth (no automatic transitions) ─────────── */
+    let mode = 'normal', nextSceneIdx = 0, trans = null, swiped = false;
     const dirAxis = (d) => (d === 'up' || d === 'down') ? 'y' : 'x';
     const dirSign = (d) => (d === 'right' || d === 'down') ? 1 : -1;
 
@@ -1710,8 +1792,6 @@
 
     function startTrans(dir = 'left', sw = null, explicitTarget = null, dragSnap = false) {
       if (activeTrack.type !== 'booth') return;
-      if (dir === 1) dir = 'right';
-      else if (dir === -1) dir = 'left';
       if (trans) { if (trans.dragging) return; finishTrans(performance.now(), true); }
       const curName = mode === 'scene' && sceneState ? sceneState.name : 'normal';
       let targetName;
@@ -1747,7 +1827,7 @@
         } else { mode = 'normal'; sceneState = null; }
         if (!swiped) { swiped = true; $('#hint').style.opacity = 0; }
       } else { mode = trans.prevMode; nextSceneIdx = trans.prevNextSceneIdx; sceneState = trans.prevState; }
-      trans = null; waveCooldown = now + 750; updateScenePills();
+      trans = null; updateScenePills();
     }
 
     function stepTrans(now) {
@@ -1756,71 +1836,6 @@
       const p = clamp((now - trans.t0) / trans.ms, 0, 1);
       trans.edge = trans.start + (end - trans.start) * (1 - Math.pow(1 - p, 2.6));
       if (p >= 1) finishTrans(now, true);
-    }
-
-    function isSweep2D(hs, need) {
-      const L = hs.length; if (L < 2) return null;
-      const a = hs[0], b = hs[L - 1];
-      const netDx = b.x - a.x, netDy = b.y - a.y;
-      const axis = Math.abs(netDx) >= Math.abs(netDy) ? 'x' : 'y';
-      const sign = Math.sign(axis === 'x' ? netDx : netDy);
-      if (!sign) return null;
-      let start = L - 1;
-      for (let j = L - 2; j >= 0; j--) {
-        const d = (axis === 'x' ? hs[j + 1].x - hs[j].x : hs[j + 1].y - hs[j].y) * sign;
-        if (d < -0.05) break; start = j;
-      }
-      const p0 = hs[start];
-      const dist = (axis === 'x' ? b.x - p0.x : b.y - p0.y) * sign;
-      const dur = b.t - p0.t;
-      if (dist < need || dur < 35) return null;
-      return { dir: axis === 'x' ? (sign > 0 ? 'right' : 'left') : (sign > 0 ? 'down' : 'up'), x: clamp(b.x, 0.05, 0.95), y: clamp(b.y, 0.05, 0.95), speed: dist / Math.max(0.04, dur / 1000) };
-    }
-
-    let prevLum = null, baseLum = null, coverArmed = true, coveredSince = 0, track = [], coverHist = [];
-    const MW = 32, MH = 18, MN = MW * MH, lumBuf = new Float32Array(MN);
-
-    function motionStep(now) {
-      if (!motionSwipe || activeTrack.type !== 'booth' || inMenu) return;
-      motx.drawImage(video, 0, 0, MW, MH);
-      const px4 = motx.getImageData(0, 0, MW, MH).data;
-      for (let i = 0; i < MN; i++) { const k = i << 2; lumBuf[i] = px4[k] * 0.299 + px4[k + 1] * 0.587 + px4[k + 2] * 0.114; }
-      if (!baseLum || now < readyAt) { baseLum = new Float32Array(lumBuf); prevLum = new Float32Array(lumBuf); coverHist.length = 0; return; }
-      let mv = 0, msx = 0, msy = 0, ch = 0, csx = 0, csy = 0;
-      for (let i = 0; i < MN; i++) {
-        const l = lumBuf[i], col = i % MW, row = (i / MW) | 0;
-        if (Math.abs(l - prevLum[i]) > 22) { mv++; msx += col; msy += row; }
-        if (Math.abs(l - baseLum[i]) > 30) { ch++; csx += col; csy += row; }
-        prevLum[i] = l;
-      }
-      if (mv / MN >= 0.045) {
-        const x = 1 - (msx / mv + 0.5) / MW, y = (msy / mv + 0.5) / MH;
-        if (motionHist.length && now - motionHist[motionHist.length - 1].t > 260) motionHist.length = 0;
-        motionHist.push({ t: now, x, y });
-        while (motionHist.length && now - motionHist[0].t > 500) motionHist.shift();
-        if (!trans && now > waveCooldown && now > readyAt) {
-          const sw = isSweep2D(motionHist, 0.24);
-          if (sw) { motionHist.length = 0; track.length = 0; coverArmed = false; startTrans(sw.dir, sw); }
-        }
-      }
-      const frac = ch / MN, cx = ch ? 1 - (csx / ch + 0.5) / MW : 0.5, cy = ch ? (csy / ch + 0.5) / MH : 0.5;
-      coverHist.push({ t: now, frac });
-      if (frac >= 0.1) { track.push({ t: now, x: cx, y: cy }); while (track.length && now - track[0].t > 550) track.shift(); }
-      while (coverHist.length && now - coverHist[0].t > 500) coverHist.shift();
-      if (frac < 0.25) { coverArmed = true; coveredSince = 0; if (frac < 0.08) track.length = 0; for (let i = 0; i < MN; i++) baseLum[i] += (lumBuf[i] - baseLum[i]) * 0.09; return; }
-      if (frac >= 0.65) {
-        if (!coveredSince) coveredSince = now;
-        if (coverArmed && coverHist.reduce((m, h) => (h.frac < m ? h.frac : m), 1) < 0.34 && !trans && now > waveCooldown) {
-          coverArmed = false; let dir = 'left';
-          if (track.length > 1) {
-            const dx = track[track.length - 1].x - track[0].x, dy = track[track.length - 1].y - track[0].y;
-            if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0.04) dir = dx > 0 ? 'right' : 'left';
-            else if (Math.abs(dy) > 0.04) dir = dy > 0 ? 'down' : 'up';
-          }
-          track.length = 0; startTrans(dir, { x: dir === 'right' ? 0.08 : 0.92, y: dir === 'down' ? 0.08 : 0.92, speed: 3.2 });
-        }
-        if (now - coveredSince > 1800) { baseLum.set(lumBuf); coveredSince = 0; }
-      }
     }
 
     let pointerActive = false, pointerId = null, dragStartX = 0, dragStartY = 0;
@@ -1844,7 +1859,7 @@
     stage.addEventListener('pointermove', (e) => {
       if (!running || inMenu || activeTrack.type !== 'booth' || !pointerActive || e.pointerId !== pointerId) return;
       const now = performance.now(), dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
-      if (!swipeLocked && !trans && Math.hypot(dx, dy) > 10) {
+      if (!swipeLocked && !trans && Math.hypot(dx, dy) > 22) {
         swipeLocked = true;
         startTrans(Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'), null, null, true);
       }
@@ -1864,7 +1879,7 @@
         if (flickVel * trans.sign >= -0.55 && (progress > 0.16 || flickVel * trans.sign > 0.45)) {
           trans.dragging = false; trans.start = trans.edge; trans.t0 = endT; trans.ms = clamp(240 * (1 - progress), 95, 220);
         } else finishTrans(endT, false);
-      } else if (activeTrack.type === 'booth' && Math.hypot(endX - dragStartX, endY - dragStartY) > 20) {
+      } else if (activeTrack.type === 'booth' && Math.hypot(endX - dragStartX, endY - dragStartY) > 26) {
         const dx = endX - dragStartX, dy = endY - dragStartY;
         const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
         startTrans(dir, { x: dir === 'right' ? 0.12 : 0.88, y: dir === 'down' ? 0.12 : 0.88, speed: 3.0 });
@@ -1874,7 +1889,6 @@
     stage.addEventListener('pointerup', endDrag);
     stage.addEventListener('pointercancel', endDrag);
 
-    $('#wipeBtn').addEventListener('click', () => { if (running && !inMenu) startTrans('left'); });
     document.querySelectorAll('#scenePills .sc-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (!running || inMenu || activeTrack.type !== 'booth') return;
@@ -1937,14 +1951,11 @@
       return audioCtx;
     }
 
-    // Wire <audio> -> speakers + MediaStreamDestination ONCE at first tap, with silent keep-alive
-    // so Android MediaRecorder never drops the audio track when recording starts!
     function ensureAudioGraph() {
       const ac = ensureAudioCtx();
       if (!ac) return null;
       if (!songOut) {
         songOut = ac.createMediaStreamDestination();
-        // Tiny sub-audible keep-alive oscillator ensures live PCM frames are always flowing
         const osc = ac.createOscillator();
         const g = ac.createGain();
         g.gain.value = 0.00001;
@@ -2128,7 +2139,6 @@
           }
         }
         if (wcVideoCodec) {
-          // Test 48kHz & 44.1kHz stereo & mono AAC so we find any hardware AAC encoder supported on the phone
           outer: for (const sr of [48000, 44100]) {
             for (const ch of [2, 1]) {
               if (await testEncodeAudio(sr, ch)) {
@@ -2158,7 +2168,6 @@
 
     function freshTake() {
       mode = 'normal'; nextSceneIdx = 0; sceneState = null; trans = null;
-      waveCooldown = performance.now() + 500;
       if (activeTrack.type === 'booth') updateScenePills('normal');
     }
     function startRecTimer() {
@@ -2166,7 +2175,6 @@
       recTimer = setInterval(() => { const s = Math.floor((performance.now() - recStart) / 1000); $('#recLabel').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 250);
     }
 
-    // Never pick bare 'video/mp4' with audio on Android (often drops WebAudio); require explicit AAC or reliable Opus WebM!
     function pickFallbackMime(withAudio) {
       const list = withAudio
         ? [
@@ -2291,7 +2299,6 @@
       if (ready) {
         const ac = ensureAudioCtx();
         if (ac && ac.state === 'suspended') { try { await ac.resume(); } catch {} }
-        // Start playing immediately inside user tap so Android/iOS unlock & pump audio right away
         song.currentTime = 0;
         song.play().catch(() => {});
         if (!songDecodedBuf && songArrayBuf) await decodeSongBuffer();
@@ -2303,7 +2310,6 @@
 
       let started = canWc ? startWebCodecsRec(canWcAudio, songDecodedBuf) : false;
       if (!started) {
-        // Brief 60ms settle so live song audio is actively flowing into songOut before MediaRecorder starts
         if (ready) await new Promise((r) => setTimeout(r, 60));
         started = startMediaRecorderFallback(ready);
       }
@@ -2322,8 +2328,6 @@
     $('#again').addEventListener('click', () => { $('#saved').hidden = true; $('#clip').pause(); freshTake(); });
 
     let running = false, prevNow = 0, lastSegVidTime = -1, fpsFrames = 0, fpsLast = performance.now();
-    const rvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
-    function onCamFrame() { if (running && !inMenu && video.readyState >= 2) motionStep(performance.now()); video.requestVideoFrameCallback(onCamFrame); }
 
     function drawWipeEdgeFeather(e, axis) {
       if (axis === 'y') {
@@ -2372,7 +2376,6 @@
         px.globalCompositeOperation = 'source-over';
         renderLyricsBehind(ctx, activeTrack, vw, vh);
       } else {
-        if (!rvfc) motionStep(now);
         stepTrans(now);
         if (needScene && sceneState) {
           px.globalCompositeOperation = 'source-over';
@@ -2413,19 +2416,13 @@
     function configureUiForTrack(track) {
       const isBooth = track.type === 'booth';
       $('#scenePills').hidden = !isBooth;
-      $('#wipeBtn').hidden = !isBooth;
-      $('#waveBtn').hidden = !isBooth;
       $('#hint').hidden = !isBooth;
       $('#szDownBtn').hidden = isBooth;
       $('#szUpBtn').hidden = isBooth;
       $('#trackTitlePill').hidden = isBooth;
       $('#trackTitlePill').textContent = track.title;
       out.classList.toggle('no-swipe', !isBooth);
-      if (!isBooth) {
-        motionSwipe = false;
-        $('#waveLabel').textContent = 'Wave: Off';
-        $('#waveBtn').classList.remove('on-soft');
-      } else {
+      if (isBooth) {
         $('#hint').style.opacity = 1;
         swiped = false;
       }
@@ -2433,7 +2430,6 @@
 
     async function openTrack(track) {
       if (booting) return;
-      // Wire <audio> -> AudioContext graph on the very first user tap BEFORE song ever plays!
       ensureAudioGraph();
       activeTrack = track;
 
@@ -2473,7 +2469,6 @@
         running = true;
         prevNow = performance.now();
         requestAnimationFrame(frame);
-        if (rvfc) video.requestVideoFrameCallback(onCamFrame);
         loadModels(setStatus);
         probeWebCodecsMp4();
         booting = false;
@@ -2485,7 +2480,6 @@
       freshTake();
       configureUiForTrack(track);
       inMenu = false;
-      readyAt = performance.now() + 900;
       nextSegAllowedAt = 0;
       $('#start').classList.add('hide');
       $('#topBar').hidden = false;
