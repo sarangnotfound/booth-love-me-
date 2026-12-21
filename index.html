@@ -1192,7 +1192,6 @@
 
       out.style.width = `${cssW}px`;
       out.style.height = `${cssH}px`;
-      // Align strictly to multiples of 16 for universal Android / iOS hardware H.264 compatibility!
       w = Math.max(16, Math.floor(w / 16) * 16);
       h = Math.max(16, Math.floor(h / 16) * 16);
       if (w === W && h === H) return;
@@ -1901,11 +1900,11 @@
     const playBtn = $('#playBtn');
     const downloadBtn = $('#downloadBtn');
     let hasSong = false, songMissing = false, songBlobUrl = null, songArrayBuf = null, songDecodedBuf = null;
-    let audioCtx = null, songOut = null;
+    let audioCtx = null, songOut = null, songSourceWired = false;
 
     let clipBlob = null, clipUrl = null, clipExt = 'mp4', clipMime = 'video/mp4';
     let recTimer = null, recStart = 0, recMode = null, mediaRec = null, mediaChunks = [];
-    let mp4Lib = null, wcReady = false, wcAudioOk = false, wcBroken = false, wcVideoCodec = null;
+    let mp4Lib = null, wcReady = false, wcAudioOk = false, wcAudioSr = 48000, wcAudioCh = 2, wcBroken = false, wcVideoCodec = null;
     let wcMuxer = null, wcVEnc = null, wcAEnc = null;
     let wcFrameCount = 0, wcLastFrameWall = 0, wcUseAudio = false, wcAudioBuf = null, wcFailed = false;
 
@@ -1937,28 +1936,43 @@
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       return audioCtx;
     }
+
+    // Wire <audio> -> speakers + MediaStreamDestination ONCE at first tap, with silent keep-alive
+    // so Android MediaRecorder never drops the audio track when recording starts!
     function ensureAudioGraph() {
       const ac = ensureAudioCtx();
       if (!ac) return null;
       if (!songOut) {
-        const src = ac.createMediaElementSource(song);
         songOut = ac.createMediaStreamDestination();
-        src.connect(ac.destination); src.connect(songOut);
+        // Tiny sub-audible keep-alive oscillator ensures live PCM frames are always flowing
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        g.gain.value = 0.00001;
+        osc.connect(g);
+        g.connect(songOut);
+        osc.start();
+      }
+      if (!songSourceWired) {
+        try {
+          const src = ac.createMediaElementSource(song);
+          src.connect(ac.destination);
+          src.connect(songOut);
+          songSourceWired = true;
+        } catch {}
       }
       return songOut.stream;
     }
 
-    // Resample any mono / 44.1kHz / 22kHz song cleanly to 48kHz stereo for Android AAC hardware encoders
-    async function decodeTo48kStereo(arrayBuf) {
+    async function decodeToTargetAudio(arrayBuf, targetSr = 48000, targetCh = 2) {
       const ac = ensureAudioCtx();
       if (!ac || !arrayBuf) return null;
       try {
         const raw = await ac.decodeAudioData(arrayBuf.slice(0));
-        if (raw.sampleRate === 48000 && raw.numberOfChannels === 2) return raw;
+        if (raw.sampleRate === targetSr && raw.numberOfChannels === targetCh) return raw;
         const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         if (!OAC) return raw;
-        const len = Math.max(1, Math.ceil(raw.duration * 48000));
-        const off = new OAC(2, len, 48000);
+        const len = Math.max(1, Math.ceil(raw.duration * targetSr));
+        const off = new OAC(targetCh, len, targetSr);
         const src = off.createBufferSource();
         src.buffer = raw;
         src.connect(off.destination);
@@ -2014,14 +2028,14 @@
         await loadTrackLyrics(track, songArrayBuf);
       }
       if (audioCtx) {
-        songDecodedBuf = await decodeTo48kStereo(songArrayBuf);
+        songDecodedBuf = await decodeToTargetAudio(songArrayBuf, wcAudioSr, wcAudioCh);
       }
     }
 
     async function decodeSongBuffer() {
       if (songDecodedBuf) return songDecodedBuf;
       if (!songArrayBuf) return null;
-      songDecodedBuf = await decodeTo48kStereo(songArrayBuf);
+      songDecodedBuf = await decodeToTargetAudio(songArrayBuf, wcAudioSr, wcAudioCh);
       return songDecodedBuf;
     }
 
@@ -2050,11 +2064,10 @@
         if (activeTrack.type === 'lyrics' && !parsedLyrics.length) {
           await loadTrackLyrics(activeTrack, songArrayBuf);
         }
-        if (audioCtx) songDecodedBuf = await decodeTo48kStereo(songArrayBuf);
+        if (audioCtx) songDecodedBuf = await decodeToTargetAudio(songArrayBuf, wcAudioSr, wcAudioCh);
       } catch {}
     });
 
-    // Real 1-frame / 1-chunk test-encode probe (never trusts Android lying isConfigSupported)
     async function testEncodeVideo(codec, w, h) {
       let ok = false;
       try {
@@ -2080,7 +2093,7 @@
       return ok;
     }
 
-    async function testEncodeAudio(sr = 48000, ch = 2) {
+    async function testEncodeAudio(sr, ch) {
       if (!('AudioEncoder' in window) || !('AudioData' in window)) return false;
       let ok = false;
       try {
@@ -2115,7 +2128,17 @@
           }
         }
         if (wcVideoCodec) {
-          wcAudioOk = await testEncodeAudio(48000, 2);
+          // Test 48kHz & 44.1kHz stereo & mono AAC so we find any hardware AAC encoder supported on the phone
+          outer: for (const sr of [48000, 44100]) {
+            for (const ch of [2, 1]) {
+              if (await testEncodeAudio(sr, ch)) {
+                wcAudioOk = true;
+                wcAudioSr = sr;
+                wcAudioCh = ch;
+                break outer;
+              }
+            }
+          }
           wcReady = Boolean(mp4Lib);
         }
       } catch { wcReady = false; }
@@ -2142,17 +2165,30 @@
       recStart = performance.now(); $('#rec').classList.add('on'); $('#recLabel').textContent = '0:00';
       recTimer = setInterval(() => { const s = Math.floor((performance.now() - recStart) / 1000); $('#recLabel').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 250);
     }
+
+    // Never pick bare 'video/mp4' with audio on Android (often drops WebAudio); require explicit AAC or reliable Opus WebM!
     function pickFallbackMime(withAudio) {
       const list = withAudio
-        ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
+        ? [
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4;codecs=avc1,mp4a.40.2',
+            'video/webm;codecs=vp8,opus',
+            'video/webm;codecs=vp9,opus',
+            'video/webm'
+          ]
         : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
       return list.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
     }
+
     function startMediaRecorderFallback(wantAudio) {
       if (!window.MediaRecorder) { toast('Video recording not supported in this browser'); return false; }
       let tracks = [...out.captureStream(30).getVideoTracks()], attachedAudio = false;
       if (wantAudio) {
-        try { const s = ensureAudioGraph(), a = s ? s.getAudioTracks() : []; if (a.length) { tracks = tracks.concat(a); attachedAudio = true; } } catch {}
+        try {
+          const s = ensureAudioGraph();
+          const a = s ? s.getAudioTracks() : [];
+          if (a.length) { tracks = tracks.concat(a); attachedAudio = true; }
+        } catch {}
       }
       const chosen = pickFallbackMime(attachedAudio), bps = isMobile ? 3_500_000 : 6_000_000;
       try { mediaRec = new MediaRecorder(new MediaStream(tracks), chosen ? { mimeType: chosen, videoBitsPerSecond: bps } : { videoBitsPerSecond: bps }); }
@@ -2164,15 +2200,17 @@
         const isMp4 = (mediaRec?.mimeType || chosen || '').toLowerCase().includes('mp4');
         const mime = isMp4 ? 'video/mp4' : 'video/webm', ext = isMp4 ? 'mp4' : 'webm';
         const blob = new Blob(mediaChunks, { type: mime }); mediaRec = null;
-        showSavedClip(blob, mime, ext, isMp4 ? 'MP4' : 'WebM');
+        const label = `${isMp4 ? 'MP4' : 'WebM'}${attachedAudio ? ' + Music' : ' (No audio)'}`;
+        showSavedClip(blob, mime, ext, label);
       };
       if (chosen.includes('webm')) mediaRec.start(1000); else mediaRec.start();
       recMode = 'mediarecorder'; isRecording = true; startRecTimer(); return true;
     }
+
     function startWebCodecsRec(useAudio, audioBuf) {
       try {
         const { Muxer, ArrayBufferTarget } = mp4Lib;
-        const ch = useAudio ? Math.min(2, audioBuf.numberOfChannels) : 2;
+        const ch = useAudio ? Math.min(wcAudioCh, audioBuf.numberOfChannels) : 2;
         const sr = useAudio ? audioBuf.sampleRate : 48000;
         wcMuxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H }, audio: useAudio ? { codec: 'aac', numberOfChannels: ch, sampleRate: sr } : undefined, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
         wcFailed = false;
@@ -2190,6 +2228,7 @@
         wcVEnc = wcAEnc = wcMuxer = null; return false;
       }
     }
+
     async function stopWebCodecsRec() {
       const elapsedSec = Math.max(0.15, (performance.now() - recStart) / 1000);
       $('#recLabel').textContent = 'Saving…'; $('#rec').disabled = true;
@@ -2201,7 +2240,7 @@
         if (frames < 2 || wcFailed) throw new Error('video_encode_failed');
         if (useAudio && aEnc && ab && aEnc.state !== 'closed') {
           try {
-            const sr = ab.sampleRate, ch = Math.min(2, ab.numberOfChannels), totalSamples = Math.min(ab.length, Math.round(elapsedSec * sr));
+            const sr = ab.sampleRate, ch = Math.min(wcAudioCh, ab.numberOfChannels), totalSamples = Math.min(ab.length, Math.round(elapsedSec * sr));
             for (let offset = 0; offset < totalSamples; offset += 1024) {
               const len = Math.min(1024, totalSamples - offset), data = new Float32Array(len * ch);
               for (let c = 0; c < ch; c++) data.set(ab.getChannelData(c).subarray(offset, offset + len), c * len);
@@ -2211,22 +2250,21 @@
             await aEnc.flush(); aEnc.close();
             audioOk = true;
           } catch {
-            // Preserve video even if audio encoder choked mid-flush, and disable WebCodecs audio for next take
             wcAudioOk = false;
             try { aEnc.close(); } catch {}
           }
         }
         muxer.finalize();
-        const label = useAudio ? (audioOk ? 'MP4 · H.264 + AAC' : 'MP4 · Video only (audio fallback next take)') : 'MP4 · H.264';
+        const label = useAudio ? (audioOk ? 'MP4 · H.264 + Music' : 'MP4 · Video only (retry for fallback)') : 'MP4 · H.264';
         showSavedClip(new Blob([muxer.target.buffer], { type: 'video/mp4' }), 'video/mp4', 'mp4', label);
       } catch {
-        // Permanently switch to MediaRecorder for next take so phone never hits repeated errors!
         wcBroken = true;
         wcReady = false;
         resetRecBtn();
         toast('Switched to safe recorder — tap Rec again');
       }
     }
+
     function pushWebCodecsFrame(now) {
       if (recMode !== 'webcodecs' || !wcVEnc || wcFailed || wcVEnc.state !== 'configured') return;
       if (now - wcLastFrameWall < 32 || wcVEnc.encodeQueueSize > 5) return;
@@ -2238,6 +2276,7 @@
         wcFrameCount++;
       } catch { wcFailed = true; }
     }
+
     function stopRec() {
       if (!isRecording) return;
       if (songIsReady()) song.pause();
@@ -2249,19 +2288,24 @@
     $('#rec').addEventListener('click', async () => {
       if (isRecording) { stopRec(); return; }
       const ready = songIsReady();
-      if (ready) ensureAudioCtx();
+      if (ready) {
+        const ac = ensureAudioCtx();
+        if (ac && ac.state === 'suspended') { try { await ac.resume(); } catch {} }
+        // Start playing immediately inside user tap so Android/iOS unlock & pump audio right away
+        song.currentTime = 0;
+        song.play().catch(() => {});
+        if (!songDecodedBuf && songArrayBuf) await decodeSongBuffer();
+      }
       freshTake();
 
-      // Only use WebCodecs MP4 if BOTH video & (when song ready) 48kHz stereo audio actually passed our live 1-frame encode test!
-      const canWcAudio = Boolean(ready && wcAudioOk && songDecodedBuf && songDecodedBuf.sampleRate === 48000 && songDecodedBuf.numberOfChannels === 2);
+      const canWcAudio = Boolean(ready && wcAudioOk && songDecodedBuf && songDecodedBuf.sampleRate === wcAudioSr);
       const canWc = Boolean(!wcBroken && wcReady && (!ready || canWcAudio));
 
       let started = canWc ? startWebCodecsRec(canWcAudio, songDecodedBuf) : false;
-      if (!started) started = startMediaRecorderFallback(ready);
-      if (started && ready) {
-        song.currentTime = 0;
-        song.play().catch(() => {});
-        if (!songDecodedBuf) decodeSongBuffer();
+      if (!started) {
+        // Brief 60ms settle so live song audio is actively flowing into songOut before MediaRecorder starts
+        if (ready) await new Promise((r) => setTimeout(r, 60));
+        started = startMediaRecorderFallback(ready);
       }
     });
 
@@ -2389,7 +2433,8 @@
 
     async function openTrack(track) {
       if (booting) return;
-      ensureAudioCtx();
+      // Wire <audio> -> AudioContext graph on the very first user tap BEFORE song ever plays!
+      ensureAudioGraph();
       activeTrack = track;
 
       if (songBlobUrl) { URL.revokeObjectURL(songBlobUrl); songBlobUrl = null; }
