@@ -385,7 +385,7 @@
       background: var(--glass);
       border: 1px solid var(--glass-border);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
-      max-width: calc(100vw - 14px - env(safe-area-inset-left) - env(safe-area-inset-right));
+      max-width: calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));
     }
     #controls[hidden] { display: none; }
 
@@ -470,13 +470,13 @@
       #trackTitlePill { order: 1; }
       #hint { top: calc(max(10px, env(safe-area-inset-top)) + 82px); }
       #controls {
-        width: calc(100vw - 14px - env(safe-area-inset-left) - env(safe-area-inset-right));
+        width: calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));
         justify-content: space-between;
         padding: 4px;
         gap: 2px;
       }
-      .ctrl-btn { flex: 1 1 auto; min-height: 42px; padding: 8px 5px; font-size: 0.72rem; gap: 3px; }
-      #rec { flex: 1.2 1 auto; padding: 8px 10px; }
+      .ctrl-btn { flex: 1 1 auto; min-width: 30px; min-height: 40px; padding: 7px 4px; font-size: 0.71rem; gap: 3px; }
+      #rec { flex: 1.25 1 auto; padding: 7px 10px; }
       .hide-xs { display: none; }
       #stats { font-size: 0.66rem; padding: 5px 9px; }
     }
@@ -507,7 +507,7 @@
       #scenePills .label-text { display: none; }
       #hint { top: calc(max(6px, env(safe-area-inset-top)) + 36px); font-size: 0.68rem; padding: 4px 10px; }
       #controls { bottom: max(6px, env(safe-area-inset-bottom)); padding: 3px 4px; gap: 2px; }
-      .ctrl-btn { min-height: 34px; padding: 5px 9px; font-size: 0.72rem; }
+      .ctrl-btn { min-height: 34px; padding: 5px 8px; font-size: 0.72rem; }
       #rec { padding: 5px 12px; }
 
       #saved { flex-direction: row; gap: 18px; }
@@ -558,6 +558,8 @@
 
   <div id="controls" hidden>
     <button id="wipeBtn" class="ctrl-btn" title="Next step (world / blank)">⇄<span class="hide-xs"> Next</span></button>
+    <button id="szDownBtn" class="ctrl-btn" hidden title="Smaller lyrics">A−</button>
+    <button id="szUpBtn" class="ctrl-btn" hidden title="Larger lyrics">A+</button>
     <button id="fitBtn" class="ctrl-btn on-soft" title="Switch between full screen (Fill) and full uncropped camera view (Fit)">Fill</button>
     <button id="playBtn" class="ctrl-btn" title="Play or pause song">▶<span class="hide-xs"> Play</span></button>
     <button id="rec" class="ctrl-btn"><span class="dot"></span><span id="recLabel">Rec</span></button>
@@ -787,6 +789,22 @@
     let inMenu = true;
     let booting = false;
 
+    let lyricScale = 1;
+    try {
+      const savedScale = parseFloat(localStorage.getItem('lmb_lyric_scale'));
+      if (savedScale >= 0.55 && savedScale <= 1.85) lyricScale = savedScale;
+    } catch {}
+
+    function changeLyricScale(delta) {
+      lyricScale = clamp(Math.round((lyricScale + delta) * 100) / 100, 0.55, 1.85);
+      lyricCacheKey = '';
+      lyricLineSprite = null;
+      try { localStorage.setItem('lmb_lyric_scale', String(lyricScale)); } catch {}
+      toast(`Lyrics size ${Math.round(lyricScale * 100)}%`, 1400);
+    }
+    $('#szDownBtn').addEventListener('click', () => changeLyricScale(-0.15));
+    $('#szUpBtn').addEventListener('click', () => changeLyricScale(0.15));
+
     const SERIF = (s) => `italic 400 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
     const SERIF_BOLD = (s) => `italic 600 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
     const SERIF_REG = (s) => `400 ${Math.max(8, Math.round(s))}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`;
@@ -884,7 +902,7 @@
 
     function renderIdleLyricTitle(c, track) {
       const p = isPortraitFrame();
-      const s = (p ? W : U) * (p ? 0.14 : 0.13);
+      const s = (p ? W : U) * (p ? 0.14 : 0.13) * lyricScale;
       const font = track.theme === 'flash' ? SERIF_BOLD(s) : SERIF(s);
       c.save();
       c.font = font;
@@ -928,7 +946,7 @@
       const maxW = W * (p ? 0.88 : 0.82);
 
       if (theme === 'typewriter') {
-        const size = (p ? W : U) * (p ? 0.095 : 0.092);
+        const size = (p ? W : U) * (p ? 0.095 : 0.092) * lyricScale;
         const font = SERIF(size);
         const lh = size * 1.18;
         c.font = font;
@@ -978,10 +996,10 @@
         });
         c.restore();
       } else if (theme === 'flash') {
-        const key = `${track.id}:${idx}:${W}x${H}`;
+        const key = `${track.id}:${idx}:${W}x${H}:${lyricScale}`;
         if (lyricCacheKey !== key || !lyricLineSprite) {
           lyricCacheKey = key;
-          const size = (p ? W : U) * (p ? 0.115 : 0.12);
+          const size = (p ? W : U) * (p ? 0.115 : 0.12) * lyricScale;
           const font = SERIF_BOLD(size);
           sx.font = font;
           const lines = wrapLines(sx, cur.text.toUpperCase(), maxW, 3);
@@ -1011,7 +1029,7 @@
         c.drawImage(lyricLineSprite, -lyricLineSprite.width * 0.5, -lyricLineSprite.height * 0.5);
         c.restore();
       } else if (theme === 'script') {
-        const size = (p ? W : U) * (p ? 0.13 : 0.135);
+        const size = (p ? W : U) * (p ? 0.13 : 0.135) * lyricScale;
         const font = SCRIPT(size);
         c.save();
         c.font = font;
@@ -1025,7 +1043,7 @@
         lines.forEach((ln, i) => c.fillText(ln, W * 0.5, H * (p ? 0.33 : 0.44) + drift + (i - (lines.length - 1) * 0.5) * lh));
         c.restore();
       } else {
-        const size = (p ? W : U) * (p ? 0.105 : 0.11);
+        const size = (p ? W : U) * (p ? 0.105 : 0.11) * lyricScale;
         const font = SERIF(size);
         c.save();
         c.font = font;
@@ -1174,8 +1192,9 @@
 
       out.style.width = `${cssW}px`;
       out.style.height = `${cssH}px`;
-      w = Math.max(2, Math.floor(w / 2) * 2);
-      h = Math.max(2, Math.floor(h / 2) * 2);
+      // Align strictly to multiples of 16 for universal Android / iOS hardware H.264 compatibility!
+      w = Math.max(16, Math.floor(w / 16) * 16);
+      h = Math.max(16, Math.floor(h / 16) * 16);
       if (w === W && h === H) return;
       for (const c of [out, sceneCv, personCv, snapCv]) { c.width = w; c.height = h; }
       W = w; H = h; U = Math.min(W, H);
@@ -1877,6 +1896,7 @@
       else if (e.key >= '1' && e.key <= '8') startTrans('left', null, ORDER[Number(e.key) - 1]);
     });
 
+    /* ─────────── audio + bulletproof phone MP4/MediaRecorder pipeline ─────────── */
     const song = $('#song');
     const playBtn = $('#playBtn');
     const downloadBtn = $('#downloadBtn');
@@ -1885,7 +1905,7 @@
 
     let clipBlob = null, clipUrl = null, clipExt = 'mp4', clipMime = 'video/mp4';
     let recTimer = null, recStart = 0, recMode = null, mediaRec = null, mediaChunks = [];
-    let mp4Lib = null, wcReady = false, wcVideoCodec = null;
+    let mp4Lib = null, wcReady = false, wcAudioOk = false, wcBroken = false, wcVideoCodec = null;
     let wcMuxer = null, wcVEnc = null, wcAEnc = null;
     let wcFrameCount = 0, wcLastFrameWall = 0, wcUseAudio = false, wcAudioBuf = null, wcFailed = false;
 
@@ -1926,6 +1946,27 @@
         src.connect(ac.destination); src.connect(songOut);
       }
       return songOut.stream;
+    }
+
+    // Resample any mono / 44.1kHz / 22kHz song cleanly to 48kHz stereo for Android AAC hardware encoders
+    async function decodeTo48kStereo(arrayBuf) {
+      const ac = ensureAudioCtx();
+      if (!ac || !arrayBuf) return null;
+      try {
+        const raw = await ac.decodeAudioData(arrayBuf.slice(0));
+        if (raw.sampleRate === 48000 && raw.numberOfChannels === 2) return raw;
+        const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!OAC) return raw;
+        const len = Math.max(1, Math.ceil(raw.duration * 48000));
+        const off = new OAC(2, len, 48000);
+        const src = off.createBufferSource();
+        src.buffer = raw;
+        src.connect(off.destination);
+        src.start(0);
+        return await off.startRendering();
+      } catch {
+        return null;
+      }
     }
 
     async function resolveTrackAudio(track) {
@@ -1973,16 +2014,15 @@
         await loadTrackLyrics(track, songArrayBuf);
       }
       if (audioCtx) {
-        try { songDecodedBuf = await audioCtx.decodeAudioData(songArrayBuf.slice(0)); } catch {}
+        songDecodedBuf = await decodeTo48kStereo(songArrayBuf);
       }
     }
 
     async function decodeSongBuffer() {
       if (songDecodedBuf) return songDecodedBuf;
-      const ac = ensureAudioCtx();
-      if (!ac || !songArrayBuf) return null;
-      try { songDecodedBuf = await ac.decodeAudioData(songArrayBuf.slice(0)); return songDecodedBuf; }
-      catch { return null; }
+      if (!songArrayBuf) return null;
+      songDecodedBuf = await decodeTo48kStereo(songArrayBuf);
+      return songDecodedBuf;
     }
 
     playBtn.addEventListener('click', async () => {
@@ -2010,37 +2050,80 @@
         if (activeTrack.type === 'lyrics' && !parsedLyrics.length) {
           await loadTrackLyrics(activeTrack, songArrayBuf);
         }
-        if (audioCtx) songDecodedBuf = await audioCtx.decodeAudioData(songArrayBuf.slice(0));
+        if (audioCtx) songDecodedBuf = await decodeTo48kStereo(songArrayBuf);
       } catch {}
     });
 
-    async function probeWebCodecsMp4() {
-      if (wcReady || !('VideoEncoder' in window) || !('VideoFrame' in window)) return;
+    // Real 1-frame / 1-chunk test-encode probe (never trusts Android lying isConfigSupported)
+    async function testEncodeVideo(codec, w, h) {
+      let ok = false;
       try {
-        mp4Lib = await import(MP4_MUXER_URL);
-        const testW = Math.max(2, Math.floor((W || 540) / 2) * 2);
-        const testH = Math.max(2, Math.floor((H || 960) / 2) * 2);
-        for (const codec of ['avc1.42001f', 'avc1.42E01E', 'avc1.4d001f', 'avc1.64001f']) {
-          try {
-            const sup = await VideoEncoder.isConfigSupported({ codec, width: testW, height: testH, bitrate: isMobile ? 3_000_000 : 6_000_000, framerate: 30, latencyMode: 'realtime', avc: { format: 'avc' } });
-            if (sup.supported) { wcVideoCodec = codec; break; }
-          } catch {}
-        }
-        wcReady = Boolean(wcVideoCodec && mp4Lib);
-      } catch { wcReady = false; }
+        const sup = await VideoEncoder.isConfigSupported({
+          codec, width: w, height: h, bitrate: 2_500_000, framerate: 30,
+          hardwareAcceleration: 'no-preference', avc: { format: 'avc' }
+        });
+        if (!sup.supported) return false;
+        let chunks = 0, errored = false;
+        const enc = new VideoEncoder({ output: () => { chunks++; }, error: () => { errored = true; } });
+        enc.configure({
+          codec, width: w, height: h, bitrate: 2_500_000, framerate: 30,
+          hardwareAcceleration: 'no-preference', avc: { format: 'avc' }
+        });
+        const dummy = mk(w, h);
+        const vf = new VideoFrame(dummy, { timestamp: 0, duration: 33_333 });
+        enc.encode(vf, { keyFrame: true });
+        vf.close();
+        await enc.flush();
+        enc.close();
+        ok = !errored && chunks > 0;
+      } catch { ok = false; }
+      return ok;
     }
 
-    async function checkAudioEncMatch(ab) {
-      if (!ab || !('AudioEncoder' in window) || !('AudioData' in window)) return false;
+    async function testEncodeAudio(sr = 48000, ch = 2) {
+      if (!('AudioEncoder' in window) || !('AudioData' in window)) return false;
+      let ok = false;
       try {
-        const res = await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: ab.sampleRate, numberOfChannels: Math.min(2, ab.numberOfChannels), bitrate: 128_000 });
-        return Boolean(res.supported);
-      } catch { return false; }
+        const sup = await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128_000 });
+        if (!sup.supported) return false;
+        let chunks = 0, errored = false;
+        const enc = new AudioEncoder({ output: () => { chunks++; }, error: () => { errored = true; } });
+        enc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128_000 });
+        const ad = new AudioData({
+          format: 'f32-planar', sampleRate: sr, numberOfFrames: 1024, numberOfChannels: ch,
+          timestamp: 0, data: new Float32Array(1024 * ch)
+        });
+        enc.encode(ad);
+        ad.close();
+        await enc.flush();
+        enc.close();
+        ok = !errored && chunks > 0;
+      } catch { ok = false; }
+      return ok;
+    }
+
+    async function probeWebCodecsMp4() {
+      if (wcReady || wcBroken || !('VideoEncoder' in window) || !('VideoFrame' in window)) return;
+      try {
+        mp4Lib = await import(MP4_MUXER_URL);
+        const testW = Math.max(16, Math.floor((W || 544) / 16) * 16);
+        const testH = Math.max(16, Math.floor((H || 960) / 16) * 16);
+        for (const codec of ['avc1.42E01E', 'avc1.42001f', 'avc1.4d001f', 'avc1.64001f']) {
+          if (await testEncodeVideo(codec, testW, testH)) {
+            wcVideoCodec = codec;
+            break;
+          }
+        }
+        if (wcVideoCodec) {
+          wcAudioOk = await testEncodeAudio(48000, 2);
+          wcReady = Boolean(mp4Lib);
+        }
+      } catch { wcReady = false; }
     }
 
     function resetRecBtn() { isRecording = false; recMode = null; $('#rec').disabled = false; $('#rec').classList.remove('on'); $('#recLabel').textContent = 'Rec'; }
     function showSavedClip(blob, mime, ext, label) {
-      if (!blob || blob.size < 2000) { resetRecBtn(); toast('Recording was empty — try again'); return; }
+      if (!blob || blob.size < 1500) { resetRecBtn(); toast('Recording was empty — try again'); return; }
       if (clipUrl) URL.revokeObjectURL(clipUrl);
       clipBlob = blob; clipMime = mime; clipExt = ext; clipUrl = URL.createObjectURL(blob); resetRecBtn();
       downloadBtn.href = clipUrl; downloadBtn.download = `${activeTrack.id}.${ext}`;
@@ -2061,7 +2144,7 @@
     }
     function pickFallbackMime(withAudio) {
       const list = withAudio
-        ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
+        ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
         : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
       return list.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
     }
@@ -2094,7 +2177,7 @@
         wcMuxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H }, audio: useAudio ? { codec: 'aac', numberOfChannels: ch, sampleRate: sr } : undefined, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
         wcFailed = false;
         wcVEnc = new VideoEncoder({ output: (chunk, meta) => { try { wcMuxer.addVideoChunk(chunk, meta); } catch {} }, error: () => { wcFailed = true; } });
-        wcVEnc.configure({ codec: wcVideoCodec, width: W, height: H, bitrate: isMobile ? 3_000_000 : 6_000_000, framerate: 30, latencyMode: 'realtime', avc: { format: 'avc' } });
+        wcVEnc.configure({ codec: wcVideoCodec, width: W, height: H, bitrate: isMobile ? 2_800_000 : 6_000_000, framerate: 30, hardwareAcceleration: 'no-preference', avc: { format: 'avc' } });
         wcAEnc = null;
         if (useAudio) {
           wcAEnc = new AudioEncoder({ output: (chunk, meta) => { try { wcMuxer.addAudioChunk(chunk, meta); } catch {} }, error: () => { wcFailed = true; } });
@@ -2112,28 +2195,48 @@
       $('#recLabel').textContent = 'Saving…'; $('#rec').disabled = true;
       const vEnc = wcVEnc, aEnc = wcAEnc, muxer = wcMuxer, useAudio = wcUseAudio, ab = wcAudioBuf, frames = wcFrameCount;
       wcVEnc = wcAEnc = wcMuxer = null; isRecording = false;
+      let audioOk = false;
       try {
         if (vEnc && vEnc.state !== 'closed') { await vEnc.flush(); vEnc.close(); }
-        if (frames < 2 || wcFailed) throw new Error('encode_failed');
+        if (frames < 2 || wcFailed) throw new Error('video_encode_failed');
         if (useAudio && aEnc && ab && aEnc.state !== 'closed') {
-          const sr = ab.sampleRate, ch = Math.min(2, ab.numberOfChannels), totalSamples = Math.min(ab.length, Math.round(elapsedSec * sr));
-          for (let offset = 0; offset < totalSamples; offset += 1024) {
-            const len = Math.min(1024, totalSamples - offset), data = new Float32Array(len * ch);
-            for (let c = 0; c < ch; c++) data.set(ab.getChannelData(c).subarray(offset, offset + len), c * len);
-            const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: len, numberOfChannels: ch, timestamp: Math.round((offset / sr) * 1e6), data });
-            aEnc.encode(ad); ad.close();
+          try {
+            const sr = ab.sampleRate, ch = Math.min(2, ab.numberOfChannels), totalSamples = Math.min(ab.length, Math.round(elapsedSec * sr));
+            for (let offset = 0; offset < totalSamples; offset += 1024) {
+              const len = Math.min(1024, totalSamples - offset), data = new Float32Array(len * ch);
+              for (let c = 0; c < ch; c++) data.set(ab.getChannelData(c).subarray(offset, offset + len), c * len);
+              const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: len, numberOfChannels: ch, timestamp: Math.round((offset / sr) * 1e6), data });
+              aEnc.encode(ad); ad.close();
+            }
+            await aEnc.flush(); aEnc.close();
+            audioOk = true;
+          } catch {
+            // Preserve video even if audio encoder choked mid-flush, and disable WebCodecs audio for next take
+            wcAudioOk = false;
+            try { aEnc.close(); } catch {}
           }
-          await aEnc.flush(); aEnc.close();
         }
         muxer.finalize();
-        showSavedClip(new Blob([muxer.target.buffer], { type: 'video/mp4' }), 'video/mp4', 'mp4', useAudio ? 'MP4 · H.264 + AAC' : 'MP4 · H.264');
-      } catch { resetRecBtn(); toast('Could not encode MP4 on this device — try again'); }
+        const label = useAudio ? (audioOk ? 'MP4 · H.264 + AAC' : 'MP4 · Video only (audio fallback next take)') : 'MP4 · H.264';
+        showSavedClip(new Blob([muxer.target.buffer], { type: 'video/mp4' }), 'video/mp4', 'mp4', label);
+      } catch {
+        // Permanently switch to MediaRecorder for next take so phone never hits repeated errors!
+        wcBroken = true;
+        wcReady = false;
+        resetRecBtn();
+        toast('Switched to safe recorder — tap Rec again');
+      }
     }
     function pushWebCodecsFrame(now) {
       if (recMode !== 'webcodecs' || !wcVEnc || wcFailed || wcVEnc.state !== 'configured') return;
-      if (now - wcLastFrameWall < 32 || wcVEnc.encodeQueueSize > 8) return;
+      if (now - wcLastFrameWall < 32 || wcVEnc.encodeQueueSize > 5) return;
       wcLastFrameWall = now;
-      try { const frame = new VideoFrame(out, { timestamp: Math.round((now - recStart) * 1000), duration: 33_333 }); wcVEnc.encode(frame, { keyFrame: wcFrameCount % 30 === 0 }); frame.close(); wcFrameCount++; } catch {}
+      try {
+        const frame = new VideoFrame(out, { timestamp: Math.round((now - recStart) * 1000), duration: 33_333 });
+        wcVEnc.encode(frame, { keyFrame: wcFrameCount % 30 === 0 });
+        frame.close();
+        wcFrameCount++;
+      } catch { wcFailed = true; }
     }
     function stopRec() {
       if (!isRecording) return;
@@ -2148,16 +2251,20 @@
       const ready = songIsReady();
       if (ready) ensureAudioCtx();
       freshTake();
-      let canWcAudio = false;
-      if (wcReady && ready && songDecodedBuf) canWcAudio = await checkAudioEncMatch(songDecodedBuf);
-      const canWc = wcReady && (!ready || canWcAudio);
+
+      // Only use WebCodecs MP4 if BOTH video & (when song ready) 48kHz stereo audio actually passed our live 1-frame encode test!
+      const canWcAudio = Boolean(ready && wcAudioOk && songDecodedBuf && songDecodedBuf.sampleRate === 48000 && songDecodedBuf.numberOfChannels === 2);
+      const canWc = Boolean(!wcBroken && wcReady && (!ready || canWcAudio));
+
       let started = canWc ? startWebCodecsRec(canWcAudio, songDecodedBuf) : false;
       if (!started) started = startMediaRecorderFallback(ready);
       if (started && ready) {
-        song.currentTime = 0; song.play().catch(() => {});
+        song.currentTime = 0;
+        song.play().catch(() => {});
         if (!songDecodedBuf) decodeSongBuffer();
       }
     });
+
     $('#share').addEventListener('click', async () => {
       if (!clipBlob) return;
       const file = new File([clipBlob], `${activeTrack.id}.${clipExt}`, { type: clipMime });
@@ -2265,6 +2372,8 @@
       $('#wipeBtn').hidden = !isBooth;
       $('#waveBtn').hidden = !isBooth;
       $('#hint').hidden = !isBooth;
+      $('#szDownBtn').hidden = isBooth;
+      $('#szUpBtn').hidden = isBooth;
       $('#trackTitlePill').hidden = isBooth;
       $('#trackTitlePill').textContent = track.title;
       out.classList.toggle('no-swipe', !isBooth);
