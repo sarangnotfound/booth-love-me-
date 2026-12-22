@@ -2724,9 +2724,13 @@
           const dest = ensureSongOut();
           let stream = dest ? dest.stream : null;
           if (!songDecodedBuf) stream = ensureElementFallbackGraph();
-          const a = stream ? stream.getAudioTracks() : [];
+          const a = stream ? stream.getAudioTracks().filter((track) => track.readyState === 'live') : [];
           if (a.length) { tracks = tracks.concat(a); attachedAudio = true; }
         } catch {}
+      }
+      if (wantAudio && !attachedAudio) {
+        toast('Song audio could not be connected to the recording. Reload the song and try again.');
+        return false;
       }
       const chosen = pickFallbackMime(attachedAudio), bps = isMobile ? 3_500_000 : 6_000_000;
       try { mediaRec = new MediaRecorder(new MediaStream(tracks), chosen ? { mimeType: chosen, videoBitsPerSecond: bps } : { videoBitsPerSecond: bps }); }
@@ -2835,7 +2839,10 @@
       freshTake();
 
       const canWcAudio = Boolean(ready && wcAudioOk && songDecodedBuf && songDecodedBuf.sampleRate === wcAudioSr);
-      const canWc = Boolean(!wcBroken && wcReady && (!ready || canWcAudio));
+      // Desktop browsers use MediaRecorder for the final mux. It records the
+      // canvas stream and the live Web Audio track together, avoiding silent
+      // MP4s from inconsistent desktop AAC/WebCodecs encoder implementations.
+      const canWc = Boolean(isIOS && !wcBroken && wcReady && (!ready || canWcAudio));
 
       if (ready && songDecodedBuf && audioCtx) {
         const dest = ensureSongOut();
@@ -2847,8 +2854,21 @@
         recBufSrc.onended = () => { if (isRecording) setTimeout(stopRec, 200); };
         recBufSrc.start(0);
       } else if (ready) {
+        // Build the element-to-recording audio route BEFORE playback starts.
+        // Creating MediaElementSource after playback has begun can leave desktop
+        // MediaRecorder captures with a silent audio track in some browsers.
+        const audioStream = ensureElementFallbackGraph();
+        const liveAudio = audioStream?.getAudioTracks().some((track) => track.readyState === 'live');
+        if (!liveAudio) {
+          toast('Could not prepare song audio for recording. Please reload the song and try again.');
+          return;
+        }
         song.currentTime = 0;
-        song.play().catch(() => {});
+        try { await song.play(); }
+        catch {
+          toast('Song playback could not start. Tap Play once, then record again.');
+          return;
+        }
       }
 
       let started = canWc ? startWebCodecsRec(canWcAudio, songDecodedBuf) : false;
