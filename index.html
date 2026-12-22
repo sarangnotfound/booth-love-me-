@@ -536,11 +536,10 @@
     </div>
   </div>
 
-  <div id="hint" hidden>Swipe hand across camera (or drag screen / click Next)</div>
+  <div id="hint" hidden>Swipe your hand across the camera</div>
   <div id="toast"></div>
 
   <div id="controls" hidden>
-    <button id="wipeBtn" class="ctrl-btn" title="Next world">⇄<span class="hide-xs"> Next</span></button>
     <button id="szDownBtn" class="ctrl-btn" hidden title="Smaller lyrics">A−</button>
     <button id="szUpBtn" class="ctrl-btn" hidden title="Larger lyrics">A+</button>
     <button id="fitBtn" class="ctrl-btn on-soft" title="Switch between full screen (Fill) and full uncropped camera view (Fit)">Fill</button>
@@ -567,13 +566,13 @@
   </div>
 
   <script type="module">
-    /* ═══════════════════ TRACKS (all 5 songs with auto-filename matcher) ═══════════════════ */
+    /* ═══════════════════ TRACKS (Song 04 = song4.m4a/mp3 · Song 05 = song5.m4a/mp3) ═══════════════════ */
     const TRACKS = [
       {
         id: 'love-me-booth',
         num: '01',
         title: 'Love me booth',
-        subtitle: 'hand swipe across camera · 8 worlds',
+        subtitle: 'swipe your hand across the camera · 8 worlds',
         tag: 'Booth',
         type: 'booth',
         featured: true,
@@ -656,9 +655,9 @@
         `
       },
       {
-        id: 'casa-tupak',
+        id: 'casa-tequila',
         num: '05',
-        title: 'Casa Tupak',
+        title: 'Casa Tequila',
         subtitle: 'kinetic red & outline lyrics · song5.m4a',
         tag: 'Kinetic',
         type: 'lyrics',
@@ -709,7 +708,7 @@
       }
     ];
 
-    /* ═══════════════════ booth worlds ═══════════════════ */
+    /* ═══════════════════ booth settings ═══════════════════ */
     const ORDER = [
       'languages', 'bigLoveMe', 'neon', 'notifications',
       'polaroids', 'wall', 'hearts', 'tickets'
@@ -753,7 +752,7 @@
     ];
     const HEART_WHISPERS = ['love me', 'always', 'xo', 'yours', 'miss u', 'forever'];
     const INK = ['#3b2a22', '#3b2a22', '#8b1a2b', '#6b4a3a'];
-    /* ════════════════════════════════════════════════════ */
+    /* ══════════════════════════════════════════════════════ */
 
     const $ = (s) => document.querySelector(s);
     const R = (a, b) => a + Math.random() * (b - a);
@@ -1032,13 +1031,13 @@
 
     function buildKineticPair(text, tag, maxW, p) {
       const upper = text.toUpperCase();
-      let size = (p ? W : U) * (p ? 0.18 : 0.17) * lyricScale;
+      let size = (p ? W : U) * (p ? 0.175 : 0.165) * lyricScale;
       const font = IMPACT(size);
       sx.font = font;
 
       if (tag === 'c') {
-        const cw = Math.ceil(sx.measureText('CASA').width + size * 1.5);
-        const ch = Math.ceil(size * 2.4);
+        const cw = Math.ceil(sx.measureText('CASA').width + size * 1.4);
+        const ch = Math.ceil(size * 2.3);
         const fg = makeSprite(cw, ch, (g) => {
           g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
           g.shadowColor = 'rgba(0,0,0,0.48)'; g.shadowBlur = size * 0.12;
@@ -1046,43 +1045,32 @@
           g.fillText('CA', size * 0.42, -size * 0.48);
           g.fillText('SA', -size * 0.42, size * 0.48);
         });
-        const bg = makeSprite(cw, ch, (g) => {
-          g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.fillStyle = 'rgba(255, 255, 255, 0.25)';
-          g.fillText('CA', size * 0.42, -size * 0.48);
-          g.fillText('SA', -size * 0.42, size * 0.48);
-        });
-        return { fg, bg };
+        return { fg, bg: null };
       }
 
       if (tag === 'd') {
         const testW = sx.measureText(upper).width || 1;
-        if (testW > maxW * 1.05) size *= (maxW * 1.05) / testW;
+        if (testW > maxW) size *= maxW / testW;
         const df = IMPACT(size);
         sx.font = df;
-        const w = Math.ceil(sx.measureText(upper).width + size * 0.6);
-        const lh = size * 0.95;
-        const h = Math.ceil(lh * 4 + size * 0.5);
+        const w = Math.ceil(sx.measureText(upper).width + size * 0.5);
+        const lh = size * 0.94;
+        const h = Math.ceil(lh * 2 + size * 0.5);
         const fg = makeSprite(w, h, (g) => {
           g.font = df; g.textAlign = 'center'; g.textBaseline = 'middle';
           g.lineJoin = 'round';
-          const rows = [-1.5, -0.5, 0.5, 1.5];
-          rows.forEach((rIdx, i) => {
-            const ry = rIdx * lh;
-            if (i % 2 === 0) {
-              g.strokeStyle = '#e2121f';
-              g.lineWidth = Math.max(2.2, size * 0.038);
-              g.strokeText(upper, 0, ry);
-            } else {
-              g.fillStyle = '#e2121f';
-              g.fillText(upper, 0, ry);
-            }
-          });
+          g.strokeStyle = '#e2121f';
+          g.lineWidth = Math.max(2, size * 0.032);
+          g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = size * 0.1;
+          g.strokeText(upper, 0, -lh * 0.5);
+          g.fillStyle = '#e2121f';
+          g.fillText(upper, 0, lh * 0.5);
         });
         const bg = makeSprite(w, h, (g) => {
           g.font = df; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.fillStyle = 'rgba(180, 14, 24, 0.22)';
-          [-1.5, -0.5, 0.5, 1.5].forEach((rIdx) => g.fillText(upper, 0, rIdx * lh));
+          g.fillStyle = 'rgba(180, 12, 22, 0.24)';
+          g.fillText(upper, 0, -lh * 0.5);
+          g.fillText(upper, 0, lh * 0.5);
         });
         return { fg, bg };
       }
@@ -1117,15 +1105,15 @@
         g.font = kf; g.textAlign = 'center'; g.textBaseline = 'middle';
         if (tag === 'q') g.transform(1, 0, -0.22, 1, 0, 0);
         if (tag === 'r') {
-          g.fillStyle = 'rgba(185, 12, 24, 0.32)';
+          g.fillStyle = 'rgba(185, 12, 24, 0.28)';
           g.fillText(upper, 0, 0);
         } else if (tag === 'q') {
-          g.fillStyle = 'rgba(230, 230, 236, 0.32)';
+          g.fillStyle = 'rgba(220, 220, 228, 0.28)';
           g.fillText(upper, 0, 0);
         } else {
           g.lineJoin = 'round';
-          g.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-          g.lineWidth = Math.max(1.8, size * 0.03);
+          g.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+          g.lineWidth = Math.max(1.5, size * 0.025);
           g.strokeText(upper, 0, 0);
         }
       });
@@ -1174,17 +1162,16 @@
           lyricLineSprite = pair.fg;
           lyricEchoSprite = pair.bg;
         }
-
-        const cy = H * (p ? 0.28 : 0.38);
+        const cy = H * (p ? 0.36 : 0.46);
         const snap = 1.12 - 0.12 * easeOutCubic(age / 0.1);
-        const echoSc = (tag === 'q' ? 1.48 : 1.58) + prog * 0.28;
-        const jx = tag === 'd' ? Math.sin(age * 38) * W * 0.012 : 0;
+        const echoSc = (tag === 'q' ? 1.45 : 1.52) + prog * 0.25;
+        const jx = tag === 'd' ? Math.sin(age * 42) * W * 0.012 : 0;
 
         if (lyricEchoSprite) {
           c.save();
           c.translate(W * 0.5, cy);
           c.scale(echoSc, echoSc);
-          c.globalAlpha = 0.9 * (1 - prog * 0.32);
+          c.globalAlpha = 0.85 * (1 - prog * 0.35);
           c.drawImage(lyricEchoSprite, -lyricEchoSprite.width * 0.5, -lyricEchoSprite.height * 0.5);
           c.restore();
         }
@@ -1355,6 +1342,927 @@
       c.drawImage(personCv, 0, 0);
     }
 
+    function renderTrackIndex() {
+      const box = $('#trackIndex');
+      box.innerHTML = '';
+      for (const track of TRACKS) {
+        const btn = document.createElement('button');
+        btn.className = `track-card${track.featured ? ' featured' : ''}`;
+        btn.innerHTML = `
+          <span class="tk-num">${track.num}</span>
+          <span class="tk-body">
+            <div class="tk-title">${track.title}</div>
+            <div class="tk-meta">${track.subtitle}</div>
+          </span>
+          <span class="tk-tag">${track.tag}</span>
+        `;
+        btn.addEventListener('click', () => openTrack(track));
+        box.appendChild(btn);
+      }
+    }
+    renderTrackIndex();
+
+    function buildBehindSprite() {
+      const portrait = isPortraitFrame();
+      const lines = portrait ? ['Love', 'me'] : ['Love me'];
+      const testM = mk(4, 4).getContext('2d');
+      testM.font = SERIF(100);
+      const widest = Math.max(...lines.map((l) => testM.measureText(l).width)) || 1;
+      const targetW = portrait ? W * 0.86 : W * 0.72;
+      const targetH = portrait ? H * 0.42 : H * 0.28;
+      const s = Math.min((targetW / widest) * 100, targetH / lines.length);
+      const font = SERIF(s);
+      const lh = s * 0.92;
+      const padX = Math.ceil(s * 0.26);
+      const padY = Math.ceil(s * 0.3);
+
+      testM.font = font;
+      const lineData = lines.map((text) => {
+        const edges = [];
+        for (let i = 1; i <= text.length; i++) edges.push(testM.measureText(text.slice(0, i)).width);
+        return { text, edges, totalW: edges[edges.length - 1] };
+      });
+      const boxW = Math.ceil(Math.max(...lineData.map((l) => l.totalW)) + padX * 2);
+      const boxH = Math.ceil(lines.length * lh + padY * 2);
+
+      const cv = mk(boxW, boxH);
+      const g = cv.getContext('2d');
+      g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillStyle = '#3b2a22';
+      g.shadowColor = 'rgba(255, 248, 236, 0.56)';
+      g.shadowBlur = s * 0.1;
+      lineData.forEach((ld, i) => {
+        ld.x = (boxW - ld.totalW) * 0.5;
+        ld.y = padY + i * lh + s * 0.78;
+        g.fillText(ld.text, ld.x, ld.y);
+      });
+
+      behindSprite = {
+        cv, boxW, boxH, padY, lh, s, lineData,
+        totalChars: lines.join('').length,
+        anchorY: portrait ? 0.42 : 0.54
+      };
+    }
+
+    function drawHeartPath(c, r) {
+      c.beginPath();
+      c.moveTo(0, r * 0.35);
+      c.bezierCurveTo(0, -r * 0.22, -r, -r * 0.22, -r, r * 0.35);
+      c.bezierCurveTo(-r, r * 0.9, -r * 0.2, r * 1.25, 0, r * 1.5);
+      c.bezierCurveTo(r * 0.2, r * 1.25, r, r * 0.9, r, r * 0.35);
+      c.bezierCurveTo(r, -r * 0.22, 0, -r * 0.22, 0, r * 0.35);
+      c.closePath();
+    }
+
+    function buildHeartSprites() {
+      const sz = 96, r = sz * 0.3;
+      const mkHeart = (fill, stroke, lw = 2.6) => makeSprite(sz, sz, (c) => {
+        c.translate(0, -r * 0.6);
+        drawHeartPath(c, r);
+        if (fill) { c.fillStyle = fill; c.fill(); }
+        if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+      });
+      heartSprites = [
+        mkHeart('rgba(156, 20, 42, 0.88)', null),
+        mkHeart('rgba(245, 239, 230, 0.78)', null),
+        mkHeart('rgba(220, 118, 134, 0.68)', null),
+        mkHeart(null, 'rgba(139, 26, 43, 0.92)', 3.2),
+        mkHeart(null, 'rgba(245, 239, 230, 0.92)', 2.8)
+      ];
+    }
+    buildHeartSprites();
+
+    function syncFitBtn() {
+      const b = $('#fitBtn');
+      b.textContent = fitMode === 'fit' ? 'Fit' : 'Fill';
+      b.classList.toggle('on-soft', fitMode === 'fill');
+    }
+
+    function autoPickFitMode() {
+      if (userLockedFit) return;
+      const { vw, vh } = getViewport();
+      if (video.videoWidth > 0 && video.videoHeight > 0 && vw > 0 && vh > 0) {
+        const screenAspect = vw / vh;
+        const camAspect = video.videoWidth / video.videoHeight;
+        const cropLoss = 1 - Math.min(screenAspect / camAspect, camAspect / screenAspect);
+        fitMode = cropLoss > 0.34 ? 'fit' : 'fill';
+      } else fitMode = 'fill';
+      syncFitBtn();
+    }
+
+    function resize() {
+      if (isRecording) return;
+      const { vw: sw, vh: sh } = getViewport();
+      if (sw < 2 || sh < 2) return;
+      const d = Math.min(1.5, window.devicePixelRatio || 1);
+      const cap = isMobile ? 720 : 960;
+      let w, h, cssW, cssH;
+
+      if (fitMode === 'fit' && video.videoWidth > 0 && video.videoHeight > 0) {
+        const cvw = video.videoWidth, cvh = video.videoHeight;
+        const k = Math.min(1, cap / Math.max(cvw, cvh));
+        w = cvw * k; h = cvh * k;
+        const scale = Math.min(sw / w, sh / h);
+        cssW = Math.round(w * scale); cssH = Math.round(h * scale);
+      } else {
+        w = sw * d; h = sh * d;
+        const k = Math.min(1, cap / Math.max(w, h));
+        w *= k; h *= k;
+        cssW = sw; cssH = sh;
+      }
+
+      out.style.width = `${cssW}px`;
+      out.style.height = `${cssH}px`;
+      w = Math.max(16, Math.floor(w / 16) * 16);
+      h = Math.max(16, Math.floor(h / 16) * 16);
+      if (w === W && h === H) return;
+      for (const c of [out, sceneCv, personCv, snapCv]) { c.width = w; c.height = h; }
+      W = w; H = h; U = Math.min(W, H);
+      lyricCacheKey = '';
+      lyricLineSprite = null;
+      lyricEchoSprite = null;
+      policeRedGlow = null;
+      buildBehindSprite();
+      if (sceneState) { sceneState.big = null; sceneState.wall = null; }
+    }
+
+    async function openCameraStream(forPortrait) {
+      const constraints = [
+        { video: { facingMode: 'user', aspectRatio: { ideal: forPortrait ? 9 / 16 : 16 / 9 }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode: 'user' }, audio: false }
+      ];
+      for (const c of constraints) {
+        try { return await navigator.mediaDevices.getUserMedia(c); } catch {}
+      }
+      throw new Error('camera_blocked');
+    }
+
+    async function syncCameraOrientationIfNeeded() {
+      if (!running || isRecording || restartingCam || !currentStream) return;
+      const { vw: sw, vh: sh } = getViewport();
+      const screenPortrait = sh > sw;
+      const camPortrait = video.videoHeight > video.videoWidth;
+      if (video.videoWidth > 0 && camPortrait === screenPortrait) { autoPickFitMode(); resize(); return; }
+      const track = currentStream.getVideoTracks()[0];
+      if (track && track.applyConstraints) {
+        try {
+          await track.applyConstraints({ aspectRatio: { ideal: screenPortrait ? 9 / 16 : 16 / 9 } });
+          await new Promise((r) => setTimeout(r, 120));
+        } catch {}
+      }
+      const stillMismatched = video.videoWidth > 0 && ((video.videoHeight > video.videoWidth) !== screenPortrait);
+      if (stillMismatched && isMobile) {
+        restartingCam = true;
+        try {
+          currentStream.getTracks().forEach((t) => t.stop());
+          const next = await openCameraStream(screenPortrait);
+          currentStream = next;
+          video.srcObject = next;
+          await video.play();
+          lastSegVidTime = -1;
+          lastHandVidTime = -1;
+          lastCoverVidTime = -1;
+        } catch {} finally { restartingCam = false; }
+      }
+      autoPickFitMode();
+      resize();
+    }
+
+    function scheduleOrientationSync() {
+      if (orientTimer) clearTimeout(orientTimer);
+      orientTimer = setTimeout(() => {
+        if (!running || isRecording) return;
+        const { vw: sw, vh: sh } = getViewport();
+        const nowPortrait = sh > sw;
+        if (lastScreenPortrait !== null && nowPortrait !== lastScreenPortrait) {
+          lastScreenPortrait = nowPortrait;
+          userLockedFit = false;
+          syncCameraOrientationIfNeeded();
+        } else { autoPickFitMode(); resize(); }
+      }, 220);
+    }
+
+    addEventListener('resize', scheduleOrientationSync, { passive: true });
+    addEventListener('orientationchange', scheduleOrientationSync, { passive: true });
+    screen.orientation?.addEventListener?.('change', scheduleOrientationSync);
+    window.visualViewport?.addEventListener?.('resize', scheduleOrientationSync);
+    video.addEventListener('resize', () => { if (running && !isRecording) { autoPickFitMode(); resize(); } });
+
+    $('#fitBtn').addEventListener('click', () => {
+      if (isRecording) return;
+      userLockedFit = true;
+      fitMode = fitMode === 'fit' ? 'fill' : 'fit';
+      syncFitBtn();
+      resize();
+    });
+
+    function cover(c, src, sw, sh, mirror = true) {
+      const s = Math.max(W / sw, H / sh);
+      const dw = sw * s, dh = sh * s;
+      const dx = (W - dw) * 0.5, dy = (H - dh) * 0.5;
+      if (!mirror) { c.drawImage(src, dx, dy, dw, dh); return; }
+      c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(src, dx, dy, dw, dh); c.restore();
+    }
+
+    function makeSprite(w, h, paint) {
+      const c = mk(Math.max(2, Math.ceil(w)), Math.max(2, Math.ceil(h)));
+      const g = c.getContext('2d');
+      g.translate(c.width * 0.5, c.height * 0.5);
+      paint(g);
+      return c;
+    }
+
+    let sceneState = null;
+    const areaScale = () => Math.max(1, Math.min(1.65, (W * H) / (U * U) / 1.35));
+
+    function createTypedElement() {
+      const p = isPortraitFrame();
+      const t = P(LETTER_LANGS);
+      const isBig = Math.random() < 0.22;
+      const isScript = Math.random() < 0.26;
+      const size = (p ? W : U) * (isBig ? R(0.11, 0.17) : R(0.06, 0.1));
+      const f = isScript ? SCRIPT(size * 1.32) : SERIF(size);
+      sx.font = f;
+      const widths = new Float32Array(t.length + 1);
+      for (let i = 1; i <= t.length; i++) widths[i] = sx.measureText(t.slice(0, i)).width;
+      const totalW = widths[t.length];
+      const maxXPad = clamp((totalW * 0.36) / W, 0.06, 0.32);
+      return { kind: 'typed', t, size, f, col: P(INK), x: R(maxXPad, 1 - maxXPad), y: R(p ? 0.09 : 0.11, p ? 0.88 : 0.89), cps: R(0.035, 0.058), life: R(1.6, 2.5), widths, totalW, len: t.length, age: 0 };
+    }
+
+    function createNeonElement() {
+      const p = isPortraitFrame();
+      const t = P(NEON_WORDS);
+      const lines = p && t.includes(' ') ? t.split(' ') : [t];
+      const size = (p ? W : U) * R(p ? 0.12 : 0.09, p ? 0.19 : 0.15);
+      const f = Math.random() < 0.5 ? SCRIPT(size * 1.32) : SERIF(size);
+      sx.font = f;
+      const lh = size * 1.08;
+      const widest = Math.max(...lines.map((l) => sx.measureText(l).width)) || 1;
+      const img = makeSprite(widest + size * 1.6, lines.length * lh + size * 1.7, (c) => {
+        c.font = f; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.shadowColor = 'rgba(255, 255, 255, 0.95)'; c.fillStyle = '#fff';
+        lines.forEach((line, i) => {
+          const ly = (i - (lines.length - 1) * 0.5) * lh;
+          c.shadowBlur = size * 0.62; c.fillText(line, 0, ly);
+          c.shadowBlur = size * 0.24; c.fillText(line, 0, ly);
+          c.shadowBlur = size * 0.08; c.fillText(line, 0, ly);
+        });
+      });
+      return { kind: 'neon', img, size, x: R(p ? 0.22 : 0.12, p ? 0.78 : 0.88), y: R(p ? 0.12 : 0.14, p ? 0.84 : 0.86), cps: R(0.06, 0.092), life: R(1.8, 2.7), len: lines.join('').length, age: 0 };
+    }
+
+    function createBubbleElement() {
+      const p = isPortraitFrame();
+      const t = P(TEXTS);
+      const sent = Math.random() < 0.42;
+      const size = (p ? W : U) * R(p ? 0.042 : 0.036, p ? 0.06 : 0.055);
+      const f = `500 ${size.toFixed(1)}px "Inter", -apple-system, "SF Pro Text", system-ui, sans-serif`;
+      sx.font = f;
+      const widths = new Float32Array(t.length + 1);
+      for (let i = 1; i <= t.length; i++) widths[i] = sx.measureText(t.slice(0, i)).width;
+      return { kind: 'bubble', t, f, sent, size, x: R(0.05, 0.95), y: R(p ? 0.09 : 0.11, p ? 0.87 : 0.88), cps: 0.025, life: R(1.15, 1.8), widths, len: t.length, age: 0 };
+    }
+
+    function createPolaroidElement() {
+      const p = isPortraitFrame();
+      const note = P(POLAROID_NOTES);
+      const [c1, c2] = P(POLAROID_TINTS);
+      const cw = (p ? W : U) * R(p ? 0.28 : 0.23, p ? 0.39 : 0.33);
+      const ch = cw * 1.24, pad = cw * 0.075, imgH = cw * 0.9;
+      const useScript = Math.random() < 0.58;
+      const img = makeSprite(cw + 18, ch + 18, (c) => {
+        const x0 = -cw * 0.5, y0 = -ch * 0.5;
+        c.fillStyle = 'rgba(20, 12, 10, 0.24)'; c.fillRect(x0 + 5, y0 + 7, cw, ch);
+        c.fillStyle = '#f8f2e8'; c.fillRect(x0, y0, cw, ch);
+        c.strokeStyle = 'rgba(44, 30, 24, 0.08)'; c.lineWidth = 1.5; c.strokeRect(x0, y0, cw, ch);
+        const grad = c.createLinearGradient(x0 + pad, y0 + pad, x0 + cw - pad, y0 + pad + imgH);
+        grad.addColorStop(0, c1); grad.addColorStop(1, c2);
+        c.fillStyle = grad; c.fillRect(x0 + pad, y0 + pad, cw - pad * 2, imgH);
+        c.save(); c.translate(0, y0 + pad + imgH * 0.44); drawHeartPath(c, cw * 0.095);
+        c.fillStyle = 'rgba(248, 242, 232, 0.36)'; c.fill(); c.restore();
+        c.fillStyle = Math.random() < 0.35 ? '#8b1a2b' : '#3b2a22';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = useScript ? SCRIPT(cw * 0.165) : SERIF(cw * 0.115);
+        c.fillText(note, 0, y0 + pad + imgH + (ch - pad - imgH) * 0.52);
+      });
+      return { kind: 'polaroid', img, x: R(p ? 0.2 : 0.14, p ? 0.8 : 0.86), y: R(p ? 0.14 : 0.18, p ? 0.8 : 0.82), rot: R(-0.22, 0.22), driftY: R(-0.024, 0.014), life: R(2.1, 3.3), age: 0 };
+    }
+
+    function createHeartElement() {
+      const p = isPortraitFrame();
+      if (Math.random() < 0.32) {
+        const t = P(HEART_WHISPERS);
+        const size = (p ? W : U) * R(p ? 0.055 : 0.045, p ? 0.095 : 0.08);
+        return { kind: 'whisper', t, f: Math.random() < 0.5 ? SCRIPT(size * 1.25) : SERIF(size), col: Math.random() < 0.48 ? '#8b1a2b' : '#f5efe6', x: R(0.1, 0.9), y: R(p ? 0.68 : 0.78, 1.06), vy: R(p ? 0.11 : 0.13, p ? 0.2 : 0.24), sway: R(0.014, 0.036), freq: R(1.4, 2.8), phase: R(0, Math.PI * 2), life: R(3.0, 4.8), age: 0 };
+      }
+      return { kind: 'heart', img: P(heartSprites), scale: ((p ? W : U) / 96) * R(p ? 0.1 : 0.08, p ? 0.25 : 0.21), x: R(0.07, 0.93), y: R(p ? 0.72 : 0.8, 1.08), vy: R(p ? 0.12 : 0.14, p ? 0.22 : 0.26), sway: R(0.016, 0.042), freq: R(1.3, 2.6), phase: R(0, Math.PI * 2), rot: R(-0.22, 0.22), life: R(3.0, 4.8), age: 0 };
+    }
+
+    function createTicketElement() {
+      const p = isPortraitFrame();
+      const item = P(TICKET_LINES);
+      const red = Math.random() < 0.42;
+      const w = (p ? W : U) * R(p ? 0.36 : 0.3, p ? 0.5 : 0.42), h = w * 0.4;
+      const ink = red ? '#8b1a2b' : '#2c1e18', fill = red ? '#f9f1ec' : '#f5eee3';
+      const img = makeSprite(w + 16, h + 16, (c) => {
+        const x0 = -w * 0.5, y0 = -h * 0.5;
+        c.fillStyle = 'rgba(20, 12, 10, 0.22)'; c.fillRect(x0 + 4, y0 + 5, w, h);
+        c.fillStyle = fill; c.beginPath(); c.roundRect(x0, y0, w, h, h * 0.08); c.fill();
+        c.strokeStyle = ink; c.lineWidth = Math.max(1.5, h * 0.025);
+        c.setLineDash([h * 0.07, h * 0.05]); c.strokeRect(x0 + h * 0.1, y0 + h * 0.1, w - h * 0.2, h - h * 0.2); c.setLineDash([]);
+        c.fillStyle = ink; c.globalAlpha = 0.22;
+        c.beginPath(); c.arc(x0, 0, h * 0.11, -Math.PI * 0.5, Math.PI * 0.5); c.fill();
+        c.beginPath(); c.arc(x0 + w, 0, h * 0.11, Math.PI * 0.5, Math.PI * 1.5); c.fill();
+        c.globalAlpha = 1; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink;
+        c.font = `600 ${Math.round(h * 0.17)}px "Inter", system-ui, sans-serif`; c.fillText(item.top, 0, -h * 0.12);
+        c.font = SERIF(h * 0.28); c.fillText(item.bot, 0, h * 0.15);
+      });
+      return { kind: 'ticket', img, x: R(p ? 0.22 : 0.16, p ? 0.78 : 0.84), y: R(p ? 0.13 : 0.16, p ? 0.83 : 0.84), rot: R(-0.22, 0.22), life: R(1.9, 2.9), age: 0 };
+    }
+
+    function buildWallSprites() {
+      const p = isPortraitFrame();
+      const rows = p ? 8 : 5, rowH = H / rows;
+      const fSize = Math.min(rowH * 0.74, p ? W * 0.2 : rowH * 0.72);
+      const colors = ['#f5efe6', '#8b1a2b', '#2c1e18'];
+      const list = [];
+      for (let r = 0; r < rows; r++) {
+        const phrase = r % 3 === 0 ? 'love me  ·  ' : r % 3 === 1 ? 'aime-moi  ·  ' : 'LOVE ME  ·  ';
+        const font = r % 2 === 0 ? SERIF(fSize) : SERIF_REG(fSize * 0.9);
+        sx.font = font;
+        const unitW = Math.ceil(sx.measureText(phrase).width);
+        const cv = mk(unitW, Math.ceil(rowH * 1.1));
+        const g = cv.getContext('2d');
+        g.font = font; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillStyle = colors[r % colors.length]; g.fillText(phrase, 0, cv.height * 0.52);
+        list.push({ cv, unitW, y: (r + 0.5) * rowH - cv.height * 0.5, speed: (r % 2 === 0 ? 1 : -1) * U * R(0.08, 0.15), offset: R(0, unitW), alpha: r % 3 === 2 ? 0.52 : 0.78 });
+      }
+      return list;
+    }
+
+    const SCENES = {
+      languages:     { rate: isMobile ? 6.2 : 7.5, max: isMobile ? 16 : 22, letterBehind: true,  make: createTypedElement },
+      bigLoveMe:     { rate: 0,                    max: 1,                  letterBehind: false },
+      neon:          { rate: isMobile ? 2.4 : 2.9, max: isMobile ? 6 : 8,   letterBehind: true,  make: createNeonElement },
+      notifications: { rate: isMobile ? 9.5 : 13,  max: isMobile ? 22 : 34, letterBehind: true,  make: createBubbleElement },
+      polaroids:     { rate: isMobile ? 1.8 : 2.3, max: isMobile ? 6 : 9,   letterBehind: true,  make: createPolaroidElement },
+      wall:          { rate: 0,                    max: 0,                  letterBehind: false },
+      hearts:        { rate: isMobile ? 4.8 : 6.2, max: isMobile ? 18 : 26, letterBehind: true,  make: createHeartElement },
+      tickets:       { rate: isMobile ? 2.2 : 2.8, max: isMobile ? 7 : 10,  letterBehind: true,  make: createTicketElement }
+    };
+
+    function enterScene(name) {
+      const cfg = SCENES[name];
+      sceneState = { name, els: [], spawn: 0, big: null, wall: null, behindAge: 0 };
+      if (cfg.rate) {
+        const count = Math.round(cfg.max * areaScale() * 0.65);
+        for (let i = 0; i < count; i++) { const e = cfg.make(); e.age = R(0.15, e.life * 0.85); sceneState.els.push(e); }
+      }
+      updateScenePills(name);
+    }
+
+    function drawTyped(c, e) {
+      const t = e.age, n = Math.min(e.len, Math.floor(t / e.cps));
+      const a = easeOutCubic(t / 0.14) * (1 - easeOutQuart((t - e.life) / 0.52));
+      if (a <= 0.01) return;
+      const x0 = e.x * W - e.totalW * 0.5, y0 = e.y * H;
+      c.globalAlpha = a; c.font = e.f; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = e.col;
+      if (n > 0) c.fillText(e.t.slice(0, n), x0, y0);
+      if (n < e.len || ((t * 2.2) | 0) % 2 === 0) c.fillRect(x0 + e.widths[n] + e.size * 0.06, y0 - e.size * 0.74, Math.max(1.5, e.size * 0.035), e.size * 0.86);
+    }
+    function drawNeon(c, e) {
+      const t = e.age, p = clamp(t / (e.cps * e.len), 0, 1);
+      if (p <= 0.01) return;
+      const fadeOut = 1 - easeOutQuart((t - e.life) / 0.55);
+      if (fadeOut <= 0.01) return;
+      const phase = (t % e.cps) / e.cps;
+      const buzz = p < 1 && phase < 0.42 && Math.sin(t * 95) > 0.35 ? 0.62 : 1;
+      c.save(); c.translate(e.x * W, e.y * H); c.globalAlpha = easeOutCubic(t / 0.25) * fadeOut * buzz;
+      c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5); c.restore();
+    }
+    function drawBubble(c, e) {
+      const t = e.age, s = e.size;
+      const a = easeOutCubic(t / 0.24) * (1 - easeOutQuart((t - e.life) / 0.45));
+      if (a <= 0.01) return;
+      const rise = (1 - easeOutCubic(t / 0.32)) * s * 0.65, tt = t - 0.22;
+      const padX = s * 0.72, h = s * 1.9, n = tt < 0 ? 0 : Math.min(e.len, Math.floor(tt / e.cps));
+      const w = tt < 0 ? s * 3.2 : Math.max(s * 2.2, e.widths[n] + padX * 2);
+      const x0 = clamp(e.x * W - (e.sent ? w : 0), s * 0.55, W - w - s * 0.55), y0 = e.y * H + rise;
+      c.globalAlpha = a; c.fillStyle = e.sent ? '#0a84ff' : 'rgba(235, 235, 238, 0.96)';
+      c.beginPath(); c.roundRect(x0, y0 - h * 0.5, w, h, h * 0.5); c.fill();
+      if (tt < 0) {
+        c.fillStyle = '#8e8e93';
+        for (let i = 0; i < 3; i++) {
+          const k = 0.5 + 0.5 * Math.sin(t * 13 - i * 0.95);
+          c.globalAlpha = a * (0.35 + 0.65 * k);
+          c.beginPath(); c.arc(x0 + w * 0.5 + (i - 1) * s * 0.6, y0, s * 0.19, 0, Math.PI * 2); c.fill();
+        }
+      } else if (n > 0) {
+        c.globalAlpha = a; c.font = e.f; c.textBaseline = 'middle'; c.textAlign = 'left';
+        c.fillStyle = e.sent ? '#fff' : '#111'; c.fillText(e.t.slice(0, n), x0 + padX, y0 + s * 0.04);
+      }
+    }
+    function drawPolaroid(c, e) {
+      const t = e.age, a = easeOutCubic(t / 0.25) * (1 - easeOutQuart((t - e.life) / 0.58));
+      if (a <= 0.01) return;
+      c.save(); c.translate(e.x * W, (e.y + e.driftY * t) * H); c.rotate(e.rot);
+      const sc = 0.84 + 0.16 * easeOutCubic(t / 0.34); c.scale(sc, sc); c.globalAlpha = a;
+      c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5); c.restore();
+    }
+    function drawHeart(c, e, dt) {
+      e.y -= e.vy * dt;
+      const t = e.age, a = easeOutCubic(t / 0.35) * (1 - easeOutQuart((t - e.life) / 0.58));
+      if (a <= 0.01) return;
+      c.save(); c.translate((e.x + Math.sin(t * e.freq + e.phase) * e.sway) * W, e.y * H); c.globalAlpha = a;
+      if (e.kind === 'whisper') { c.font = e.f; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = e.col; c.fillText(e.t, 0, 0); }
+      else { c.rotate(e.rot + Math.sin(t * e.freq + e.phase) * 0.12); c.scale(e.scale, e.scale); c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5); }
+      c.restore();
+    }
+    function drawTicket(c, e) {
+      const t = e.age, a = easeOutCubic(t / 0.12) * (1 - easeOutQuart((t - e.life) / 0.52));
+      if (a <= 0.01) return;
+      const sc = 1.28 - 0.28 * easeOutCubic(t / 0.2);
+      c.save(); c.translate(e.x * W, e.y * H); c.rotate(e.rot); c.scale(sc, sc); c.globalAlpha = a;
+      c.drawImage(e.img, -e.img.width * 0.5, -e.img.height * 0.5); c.restore();
+    }
+    function drawWall(c, dt) {
+      const st = sceneState;
+      if (!st.wall) st.wall = buildWallSprites();
+      for (let i = 0; i < st.wall.length; i++) {
+        const row = st.wall[i];
+        row.offset = (row.offset + row.speed * dt) % row.unitW;
+        if (row.offset < 0) row.offset += row.unitW;
+        c.globalAlpha = row.alpha;
+        for (let x = -row.unitW + row.offset; x < W + row.unitW; x += row.unitW) c.drawImage(row.cv, x, row.y);
+      }
+      c.globalAlpha = 1;
+    }
+    function buildBigSprite() {
+      const portrait = isPortraitFrame();
+      const lines = portrait ? ['love', 'me'] : ['love me'];
+      const isScript = Math.random() < 0.28;
+      const col = Math.random() < 0.78 ? '#3b2a22' : '#9c142a';
+      sx.font = isScript ? SCRIPT(100) : SERIF(100);
+      const widest = Math.max(...lines.map((l) => sx.measureText(l).width)) || 1;
+      const size = Math.min((W * (portrait ? 0.9 : 0.92) / widest) * 100, (H * (portrait ? 0.52 : 0.58)) / lines.length);
+      const font = isScript ? SCRIPT(size) : SERIF(size);
+      sx.font = font;
+      const lineData = lines.map((text) => {
+        const widths = new Float32Array(text.length + 1);
+        for (let i = 1; i <= text.length; i++) widths[i] = sx.measureText(text.slice(0, i)).width;
+        return { text, widths, totalW: widths[text.length] };
+      });
+      const pad = Math.ceil(size * 0.18), lh = size * 0.94;
+      const boxW = Math.ceil(Math.max(...lineData.map((l) => l.totalW)) + pad * 2);
+      const boxH = Math.ceil(lines.length * lh + pad * 2);
+      const sprite = mk(boxW, boxH);
+      const g = sprite.getContext('2d');
+      g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = col;
+      g.shadowColor = 'rgba(255, 248, 236, 0.45)'; g.shadowBlur = size * 0.06;
+      lineData.forEach((ld, i) => g.fillText(ld.text, (boxW - ld.totalW) * 0.5, pad + i * lh + size * 0.76));
+      return { sprite, lineData, boxW, boxH, pad, lh, size, col, age: 0, cps: 0.068, totalChars: lines.join('').length, anchorY: portrait ? 0.4 : 0.44 };
+    }
+    function drawBigLoveMe(c, dt) {
+      const st = sceneState;
+      if (!st.big) st.big = buildBigSprite();
+      const b = st.big; b.age += dt;
+      const n = Math.min(b.totalChars, Math.floor(b.age / b.cps));
+      const breathe = 1 + Math.sin(b.age * 0.9) * 0.008;
+      c.save(); c.translate(W * 0.5 - (b.boxW * breathe) * 0.5, H * b.anchorY - (b.boxH * breathe) * 0.5); c.scale(breathe, breathe);
+      let used = 0;
+      b.lineData.forEach((ld, i) => {
+        const k = clamp(n - used, 0, ld.text.length), lx = (b.boxW - ld.totalW) * 0.5;
+        if (k > 0) { c.save(); c.beginPath(); c.rect(0, b.pad + i * b.lh - b.size * 0.08, lx + ld.widths[k] + b.size * 0.06, b.lh + b.size * 0.25); c.clip(); c.drawImage(b.sprite, 0, 0); c.restore(); }
+        const isLast = i === b.lineData.length - 1;
+        if (((k > 0 && k < ld.text.length) || (isLast && k === ld.text.length) || (k === 0 && used === n)) && (n < b.totalChars || ((b.age * 2.2) | 0) % 2 === 0)) {
+          c.fillStyle = b.col; c.fillRect(lx + ld.widths[k] + b.size * 0.05, b.pad + i * b.lh + b.size * 0.05, Math.max(2.5, b.size * 0.028), b.size * 0.8);
+        }
+        used += ld.text.length;
+      });
+      c.restore();
+    }
+    function drawBehindSprite(c, dt) {
+      if (!behindSprite) return;
+      const st = sceneState; st.behindAge += dt;
+      const bs = behindSprite, n = Math.min(bs.totalChars, Math.floor(st.behindAge / 0.085));
+      if (n <= 0) return;
+      const ox = W * 0.5 - bs.boxW * 0.5, oy = H * bs.anchorY - bs.boxH * 0.5;
+      let used = 0;
+      bs.lineData.forEach((ld, i) => {
+        const k = clamp(n - used, 0, ld.text.length);
+        if (k > 0) { c.save(); c.beginPath(); c.rect(ox, oy + bs.padY + i * bs.lh - bs.s * 0.1, ld.x + ld.edges[k - 1] + bs.s * 0.18, bs.lh + bs.s * 0.28); c.clip(); c.drawImage(bs.cv, ox, oy); c.restore(); }
+        used += ld.text.length;
+      });
+    }
+    function renderScene(dt, vw, vh) {
+      const cfg = SCENES[sceneState.name], st = sceneState;
+      cover(sx, video, vw, vh, true);
+      if (sceneState.name === 'bigLoveMe') drawBigLoveMe(sx, dt);
+      else if (sceneState.name === 'wall') drawWall(sx, dt);
+      else {
+        st.spawn -= dt * cfg.rate;
+        while (st.spawn < 0) { st.spawn += R(0.55, 1.45); st.els.push(cfg.make()); }
+        const max = Math.max(4, Math.round(cfg.max * areaScale()));
+        if (st.els.length > max) st.els.splice(0, st.els.length - max);
+        let write = 0;
+        for (let i = 0; i < st.els.length; i++) {
+          const e = st.els[i]; e.age += dt;
+          if (e.age < e.life + 0.62) {
+            if (e.kind === 'typed') drawTyped(sx, e);
+            else if (e.kind === 'neon') drawNeon(sx, e);
+            else if (e.kind === 'bubble') drawBubble(sx, e);
+            else if (e.kind === 'polaroid') drawPolaroid(sx, e);
+            else if (e.kind === 'heart' || e.kind === 'whisper') drawHeart(sx, e, dt);
+            else if (e.kind === 'ticket') drawTicket(sx, e);
+            st.els[write++] = e;
+          }
+        }
+        st.els.length = write; sx.globalAlpha = 1;
+      }
+      if (cfg.letterBehind) drawBehindSprite(sx, dt);
+      sx.drawImage(personCv, 0, 0);
+    }
+
+    /* ─────────── Cutout Segmenter + Reliable Hand-Swipe & Cover Detector ─────────── */
+    let segmenter = null, hands = null, maskDrawer = null, useGpuDraw = false, invertMask = false, autoPolarityChecked = false;
+    let maskImg = null, lastSegMs = 0, nextSegAllowedAt = 0;
+    let lastHandMs = 0, nextHandAllowedAt = 0, lastHandVidTime = -1, lastCoverVidTime = -1;
+
+    function fallbackMask() {
+      cpuMaskCv.width = 256; cpuMaskCv.height = 256;
+      cmx = cpuMaskCv.getContext('2d');
+      cmx.clearRect(0, 0, 256, 256);
+      cmx.save(); cmx.translate(128, 158); cmx.scale(0.68, 1.05);
+      const g = cmx.createRadialGradient(0, 0, 14, 0, 0, 108);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.68, 'rgba(255,255,255,0.92)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      cmx.fillStyle = g; cmx.fillRect(-150, -150, 300, 300); cmx.restore();
+      activeMaskCv = cpuMaskCv;
+    }
+    function autoCheckPolarity() {
+      if (autoPolarityChecked || !maskGl) return;
+      autoPolarityChecked = true;
+      try {
+        const w = gpuMaskCv.width, h = gpuMaskCv.height;
+        const sample = (x, y) => { const p = new Uint8Array(4); maskGl.readPixels(x, y, 1, 1, maskGl.RGBA, maskGl.UNSIGNED_BYTE, p); return p[3]; };
+        if ((sample(6, h - 6) + sample(w - 6, h - 6)) * 0.5 > (sample(w >> 1, h >> 1) + sample(w >> 1, Math.round(h * 0.35))) * 0.5 + 60) invertMask = true;
+      } catch {}
+    }
+    function onMask(result) {
+      const masks = result.confidenceMasks;
+      if (!masks || !masks.length) return;
+      const m = masks[0];
+      if (useGpuDraw && maskDrawer && m.hasWebGLTexture?.()) {
+        const w = m.width, h = m.height;
+        if (gpuMaskCv.width !== w || gpuMaskCv.height !== h) { gpuMaskCv.width = w; gpuMaskCv.height = h; maskGl.viewport(0, 0, w, h); }
+        maskGl.clearColor(0, 0, 0, 0); maskGl.clear(maskGl.COLOR_BUFFER_BIT);
+        if (invertMask) maskDrawer.drawConfidenceMask(m, fgTex, bgTex);
+        else maskDrawer.drawConfidenceMask(m, bgTex, fgTex);
+        autoCheckPolarity(); activeMaskCv = gpuMaskCv; return;
+      }
+      const w = m.width, h = m.height, conf = m.getAsFloat32Array();
+      if (cpuMaskCv.width !== w || cpuMaskCv.height !== h) { cpuMaskCv.width = w; cpuMaskCv.height = h; cmx = cpuMaskCv.getContext('2d'); maskImg = null; }
+      if (!maskImg) maskImg = cmx.createImageData(w, h);
+      const d = maskImg.data;
+      if (!autoPolarityChecked) {
+        autoPolarityChecked = true;
+        if ((conf[0] + conf[w - 1]) * 0.5 > conf[(Math.round(h * 0.55) * w) + (w >> 1)] + 0.35) invertMask = true;
+      }
+      const inv = invertMask;
+      for (let i = 0, j = 3; i < conf.length; i++, j += 4) d[j] = (smoothstep(0.36, 0.68, inv ? 1 - conf[i] : conf[i]) * 255) | 0;
+      cmx.putImageData(maskImg, 0, 0); activeMaskCv = cpuMaskCv;
+    }
+
+    $('#flipBtn').addEventListener('click', () => {
+      invertMask = !invertMask;
+      $('#flipBtn').classList.toggle('on-soft', invertMask);
+    });
+
+    async function loadModels(setStatus) {
+      if (segmenter && hands) return;
+      try {
+        const { FilesetResolver, ImageSegmenter, HandLandmarker, DrawingUtils } = await import(`${MP}/vision_bundle.mjs`);
+        const fs = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+        if (!segmenter) {
+          setStatus('loading cutout…');
+          const candidates = isMobile ? [SEG_SQUARE, SEG_LANDSCAPE] : [SEG_LANDSCAPE, SEG_SQUARE];
+          maskGl = gpuMaskCv.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false });
+          let loaded = false;
+          if (maskGl) {
+            for (const modelUrl of candidates) {
+              try {
+                segmenter = await ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' }, canvas: gpuMaskCv, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+                maskDrawer = new DrawingUtils(maskGl); useGpuDraw = true; loaded = true; break;
+              } catch {}
+            }
+          }
+          if (!loaded) {
+            useGpuDraw = false;
+            segmenter = await ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: candidates[0], delegate: 'CPU' }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+          }
+          try {
+            const labels = segmenter.getLabels?.() || [];
+            if (labels.length === 1 && /back/i.test(labels[0])) invertMask = true;
+          } catch {}
+        }
+
+        if (!hands) {
+          setStatus('loading hand swipe…');
+          // Lower detection confidence (0.35) catches fast blurred swiping hands cleanly!
+          const hOpts = (delegate) => ({
+            baseOptions: { modelAssetPath: HAND_MODEL, delegate },
+            runningMode: 'VIDEO',
+            numHands: 1,
+            minHandDetectionConfidence: 0.35,
+            minHandPresenceConfidence: 0.35,
+            minTrackingConfidence: 0.35
+          });
+          hands = await HandLandmarker.createFromOptions(fs, hOpts('GPU'))
+            .catch(() => HandLandmarker.createFromOptions(fs, hOpts('CPU')));
+        }
+        setStatus('');
+      } catch {
+        if (!segmenter) fallbackMask();
+        setStatus('');
+      }
+    }
+    fallbackMask();
+
+    /* ─────────── AI Hand-Swipe + Close-Hand Occlusion Sweep (no false triggers!) ─────────── */
+    let mode = 'normal', nextSceneIdx = 0, trans = null, swiped = false;
+    let handCooldown = 0, lastHandAt = 0, handReadyAt = Infinity;
+    const handHist = [];
+    const coverTrack = [], coverHist = [];
+    let baseLum = null, coverArmed = true, coveredSince = 0;
+    const MW = 32, MH = 18, MN = MW * MH, lumBuf = new Float32Array(MN);
+
+    const dirAxis = (d) => (d === 'up' || d === 'down') ? 'y' : 'x';
+    const dirSign = (d) => (d === 'right' || d === 'down') ? 1 : -1;
+
+    function updateScenePills(forcedName = null) {
+      const active = forcedName ?? (trans ? trans.targetName : (mode === 'scene' ? sceneState?.name : 'normal'));
+      document.querySelectorAll('#scenePills .sc-btn').forEach((btn) => {
+        const isActive = btn.dataset.target === active;
+        btn.classList.toggle('active', isActive);
+        if (isActive && activeTrack.type === 'booth') btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      });
+    }
+
+    function startTrans(dir = 'left', sw = null, explicitTarget = null, dragSnap = false) {
+      if (activeTrack.type !== 'booth') return;
+      if (trans) { if (trans.dragging) return; finishTrans(performance.now(), true); }
+      const curName = mode === 'scene' && sceneState ? sceneState.name : 'normal';
+      let targetName;
+      if (explicitTarget && (explicitTarget === 'normal' || SCENES[explicitTarget])) {
+        if (explicitTarget === curName) return;
+        targetName = explicitTarget;
+      } else {
+        targetName = mode === 'normal' ? ORDER[nextSceneIdx % ORDER.length] : 'normal';
+      }
+      try { snapx.drawImage(out, 0, 0); } catch {}
+      const prevState = sceneState, prevMode = mode, prevNextSceneIdx = nextSceneIdx;
+      const toScene = targetName !== 'normal';
+      if (toScene) enterScene(targetName);
+      nextSegAllowedAt = 0;
+      const axis = dirAxis(dir), sign = dirSign(dir);
+      let from = sign > 0 ? -0.02 : 1.02, ms = 280;
+      if (sw) {
+        from = clamp(axis === 'x' ? sw.x : sw.y, 0, 1);
+        const remain = sign > 0 ? 1.02 - from : from + 0.02;
+        ms = clamp((remain / Math.max(1.1, sw.speed)) * 1000, 120, 290);
+      }
+      trans = { dir, axis, sign, edge: from, start: from, toScene, fromScene: prevMode === 'scene', targetName, prevState, prevMode, prevNextSceneIdx, dragging: dragSnap, t0: performance.now(), ms };
+      updateScenePills(targetName);
+    }
+
+    function finishTrans(now, commit) {
+      if (!trans) return;
+      if (commit) {
+        if (trans.toScene) {
+          mode = 'scene';
+          const idx = ORDER.indexOf(trans.targetName);
+          nextSceneIdx = idx >= 0 ? (idx + 1) % ORDER.length : (nextSceneIdx + 1) % ORDER.length;
+        } else { mode = 'normal'; sceneState = null; }
+        if (!swiped) { swiped = true; $('#hint').style.opacity = 0; }
+      } else { mode = trans.prevMode; nextSceneIdx = trans.prevNextSceneIdx; sceneState = trans.prevState; }
+      trans = null;
+      handCooldown = now + 800;
+      handHist.length = 0;
+      coverTrack.length = 0;
+      coverArmed = false;
+      updateScenePills();
+    }
+
+    function stepTrans(now) {
+      if (!trans || trans.dragging) return;
+      const end = trans.sign > 0 ? 1.04 : -0.04;
+      const p = clamp((now - trans.t0) / trans.ms, 0, 1);
+      trans.edge = trans.start + (end - trans.start) * (1 - Math.pow(1 - p, 2.6));
+      if (p >= 1) finishTrans(now, true);
+    }
+
+    function isHandSweep2D(hs, need, minPts = 2) {
+      const L = hs.length;
+      if (L < minPts) return null;
+      const a = hs[0], b = hs[L - 1];
+      const netDx = b.x - a.x, netDy = b.y - a.y;
+      const axis = Math.abs(netDx) >= Math.abs(netDy) ? 'x' : 'y';
+      const sign = Math.sign(axis === 'x' ? netDx : netDy);
+      if (!sign) return null;
+
+      let start = L - 1;
+      for (let j = L - 2; j >= 0; j--) {
+        const d = (axis === 'x' ? hs[j + 1].x - hs[j].x : hs[j + 1].y - hs[j].y) * sign;
+        if (d < -0.05) break;
+        start = j;
+      }
+      if (L - start < minPts) return null;
+      const p0 = hs[start];
+      const dist = (axis === 'x' ? b.x - p0.x : b.y - p0.y) * sign;
+      const dur = b.t - p0.t;
+      if (dist < need || dur < 35) return null;
+
+      return {
+        dir: axis === 'x' ? (sign > 0 ? 'right' : 'left') : (sign > 0 ? 'down' : 'up'),
+        x: clamp(b.x, 0.05, 0.95),
+        y: clamp(b.y, 0.05, 0.95),
+        speed: dist / Math.max(0.04, dur / 1000)
+      };
+    }
+
+    function processHandLandmarks(lms, now) {
+      if (!lms || !lms.length) return;
+      const lm = lms[0];
+      const hx = 1 - (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) * 0.2;
+      const hy = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) * 0.2;
+      if (handHist.length && now - handHist[handHist.length - 1].t > 360) handHist.length = 0;
+      lastHandAt = now;
+      handHist.push({ t: now, x: hx, y: hy });
+      while (handHist.length && now - handHist[0].t > 560) handHist.shift();
+
+      if (!trans && now > handCooldown && now > handReadyAt) {
+        const sw = isHandSweep2D(handHist, 0.22, 2);
+        if (sw) {
+          handHist.length = 0;
+          coverTrack.length = 0;
+          startTrans(sw.dir, sw);
+        }
+      }
+    }
+
+    // Strict close-hand occlusion / palm-cover detector: ignores shaking/breathing (<35% frame),
+    // catches fast blurry hand passes right in front of the camera lens!
+    function handCoverStep(now) {
+      motx.drawImage(video, 0, 0, MW, MH);
+      const px4 = motx.getImageData(0, 0, MW, MH).data;
+      for (let i = 0; i < MN; i++) {
+        const k = i << 2;
+        lumBuf[i] = px4[k] * 0.299 + px4[k + 1] * 0.587 + px4[k + 2] * 0.114;
+      }
+      if (!baseLum || now < handReadyAt) {
+        baseLum = new Float32Array(lumBuf);
+        coverHist.length = 0;
+        coverTrack.length = 0;
+        return;
+      }
+
+      let ch = 0, csx = 0, csy = 0;
+      for (let i = 0; i < MN; i++) {
+        if (Math.abs(lumBuf[i] - baseLum[i]) > 34) {
+          ch++;
+          csx += i % MW;
+          csy += (i / MW) | 0;
+        }
+      }
+      const frac = ch / MN;
+      const cx = ch ? 1 - (csx / ch + 0.5) / MW : 0.5;
+      const cy = ch ? (csy / ch + 0.5) / MH : 0.5;
+
+      coverHist.push({ t: now, frac });
+      while (coverHist.length && now - coverHist[0].t > 520) coverHist.shift();
+
+      // Only adapt background when scene is calm (so normal sitting/breathing never drifts into trigger)
+      if (frac < 0.24) {
+        coverArmed = true;
+        coveredSince = 0;
+        if (frac < 0.14) coverTrack.length = 0;
+        for (let i = 0; i < MN; i++) baseLum[i] += (lumBuf[i] - baseLum[i]) * 0.08;
+        return;
+      }
+
+      // Substantial hand occlusion moving across lens (>= 32% of frame changed!)
+      if (frac >= 0.32 && frac < 0.85) {
+        coverTrack.push({ t: now, x: cx, y: cy });
+        while (coverTrack.length && now - coverTrack[0].t > 520) coverTrack.shift();
+        if (!trans && now > handCooldown) {
+          const sw = isHandSweep2D(coverTrack, 0.20, 2);
+          if (sw) {
+            coverTrack.length = 0;
+            handHist.length = 0;
+            coverArmed = false;
+            startTrans(sw.dir, sw);
+            return;
+          }
+        }
+      }
+
+      // Full palm cover wipe (>= 62% lens covered briefly)
+      if (frac >= 0.62) {
+        if (!coveredSince) coveredSince = now;
+        const minHist = coverHist.reduce((m, h) => (h.frac < m ? h.frac : m), 1);
+        if (coverArmed && minHist < 0.32 && !trans && now > handCooldown) {
+          coverArmed = false;
+          let dir = 'left';
+          if (coverTrack.length > 1) {
+            const dx = coverTrack[coverTrack.length - 1].x - coverTrack[0].x;
+            const dy = coverTrack[coverTrack.length - 1].y - coverTrack[0].y;
+            if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0.04) dir = dx > 0 ? 'right' : 'left';
+            else if (Math.abs(dy) > 0.04) dir = dy > 0 ? 'down' : 'up';
+          }
+          coverTrack.length = 0;
+          handHist.length = 0;
+          startTrans(dir, { x: dir === 'right' ? 0.08 : 0.92, y: dir === 'down' ? 0.08 : 0.92, speed: 3.2 });
+        }
+        if (now - coveredSince > 1600) {
+          baseLum.set(lumBuf);
+          coveredSince = 0;
+        }
+      }
+    }
+
+    // Touch drag on screen still works too
+    let pointerActive = false, pointerId = null, dragStartX = 0, dragStartY = 0;
+    let lastX = 0, lastY = 0, lastT = 0, prevX = 0, prevY = 0, prevT = 0, swipeLocked = false;
+
+    function normCoord(clientX, clientY, axis) {
+      const rect = out.getBoundingClientRect();
+      return axis === 'x'
+        ? clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1)
+        : clamp((clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (!running || inMenu || activeTrack.type !== 'booth' || e.button > 0) return;
+      if (trans && !trans.dragging) finishTrans(performance.now(), true);
+      pointerActive = true; pointerId = e.pointerId;
+      dragStartX = lastX = prevX = e.clientX; dragStartY = lastY = prevY = e.clientY;
+      lastT = prevT = performance.now(); swipeLocked = false;
+      try { stage.setPointerCapture(e.pointerId); } catch {}
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!running || inMenu || activeTrack.type !== 'booth' || !pointerActive || e.pointerId !== pointerId) return;
+      const now = performance.now(), dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+      if (!swipeLocked && !trans && Math.hypot(dx, dy) > 22) {
+        swipeLocked = true;
+        startTrans(Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'), null, null, true);
+      }
+      if (trans?.dragging) trans.edge = normCoord(e.clientX, e.clientY, trans.axis);
+      if (now - lastT > 12) { prevX = lastX; prevY = lastY; prevT = lastT; lastX = e.clientX; lastY = e.clientY; lastT = now; }
+    });
+    function endDrag(e) {
+      if (!pointerActive) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== pointerId) return;
+      const endX = e?.clientX ?? lastX, endY = e?.clientY ?? lastY, endT = performance.now();
+      const rect = out.getBoundingClientRect(), vDt = Math.max(0.016, (endT - prevT) / 1000);
+      if (trans?.dragging) {
+        const isX = trans.axis === 'x';
+        trans.edge = normCoord(endX, endY, trans.axis);
+        const flickVel = isX ? (endX - prevX) / Math.max(1, rect.width) / vDt : (endY - prevY) / Math.max(1, rect.height) / vDt;
+        const progress = trans.sign > 0 ? trans.edge : 1 - trans.edge;
+        if (flickVel * trans.sign >= -0.55 && (progress > 0.16 || flickVel * trans.sign > 0.45)) {
+          trans.dragging = false; trans.start = trans.edge; trans.t0 = endT; trans.ms = clamp(240 * (1 - progress), 95, 220);
+        } else finishTrans(endT, false);
+      } else if (activeTrack.type === 'booth' && Math.hypot(endX - dragStartX, endY - dragStartY) > 26) {
+        const dx = endX - dragStartX, dy = endY - dragStartY;
+        const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        startTrans(dir, { x: dir === 'right' ? 0.12 : 0.88, y: dir === 'down' ? 0.12 : 0.88, speed: 3.0 });
+      }
+      pointerActive = false; pointerId = null; swipeLocked = false;
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    document.querySelectorAll('#scenePills .sc-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!running || inMenu || activeTrack.type !== 'booth') return;
+        const target = btn.dataset.target;
+        const curName = mode === 'scene' && sceneState ? sceneState.name : 'normal';
+        if (target === curName) return;
+        startTrans(target === 'normal' ? 'right' : 'left', null, target);
+      });
+    });
+    addEventListener('keydown', (e) => {
+      if (!running || inMenu || activeTrack.type !== 'booth') return;
+      if (e.key === 'ArrowRight') startTrans('left');
+      else if (e.key === 'ArrowLeft') startTrans('right');
+      else if (e.key === 'ArrowUp') startTrans('up');
+      else if (e.key === 'ArrowDown') startTrans('down');
+      else if (e.key === ' ') { e.preventDefault(); startTrans('left'); }
+      else if (e.key === '0' || e.key === 'Escape') startTrans('right', null, 'normal');
+      else if (e.key >= '1' && e.key <= '8') startTrans('left', null, ORDER[Number(e.key) - 1]);
+    });
+
     /* ─────────── audio + guaranteed-music MP4/MediaRecorder pipeline ─────────── */
     const song = $('#song');
     const playBtn = $('#playBtn');
@@ -1451,21 +2359,12 @@
     async function resolveTrackAudio(track) {
       if (!track.src || songBlobUrl) return null;
       const base = track.src.replace(/\.(mp3|m4a|wav|aac|ogg)$/i, '');
-      const candidates = [
+      const candidates = [...new Set([
         track.src,
-        `${base}.m4a`, `${base}.mp3`, `${base}.wav`, `${base}.aac`, `${base}.ogg`,
-        `${base}.M4A`, `${base}.MP3`
-      ];
-
-      if (track.id === 'casa-tupak') {
-        candidates.push(
-          './song5.m4a', './song5.mp3', './song4.m4a', './song4.mp3',
-          './tupak.m4a', './tupak.mp3', './tupka.m4a', './tupka.mp3',
-          './casa.m4a', './casa.mp3', './casatupak.m4a', './casatupka.m4a'
-        );
-      }
-      const unique = [...new Set(candidates)];
-      for (const url of unique) {
+        `${base}.mp3`, `${base}.m4a`, `${base}.wav`, `${base}.aac`, `${base}.ogg`,
+        `${base}.MP3`, `${base}.M4A`
+      ])];
+      for (const url of candidates) {
         try {
           const res = await fetch(url);
           if (res.ok) {
@@ -1487,7 +2386,7 @@
         songMissing = true;
         hasSong = false;
         $('#songBtn').classList.remove('on-soft');
-        if (!inMenu) toast(`Upload ${track.src.replace('./', '')} or tap ♪`);
+        if (!inMenu) toast(`Not found: ${track.src.replace('./', '')} — tap ♪`);
         return;
       }
       if (song.getAttribute('src') !== found.url) {
@@ -1821,7 +2720,7 @@
         g.addColorStop(0, 'rgba(245, 239, 230, 0)'); g.addColorStop(0.5, 'rgba(245, 239, 230, 0.28)'); g.addColorStop(1, 'rgba(245, 239, 230, 0)');
         ctx.fillStyle = g; ctx.fillRect(0, e - f, W, f * 2);
       } else {
-        const f = Math.max(16, W * 0.042), g = ctx.createLinearGradient(e - f, 0, e + f);
+        const f = Math.max(16, W * 0.042), g = ctx.createLinearGradient(e - f, 0, e + f, 0);
         g.addColorStop(0, 'rgba(245, 239, 230, 0)'); g.addColorStop(0.5, 'rgba(245, 239, 230, 0.28)'); g.addColorStop(1, 'rgba(245, 239, 230, 0)');
         ctx.fillStyle = g; ctx.fillRect(e - f, 0, f * 2, H);
       }
@@ -1853,7 +2752,7 @@
         nextSegAllowedAt = now + Math.max(16, lastSegMs * 1.35);
       }
 
-      // Hands-free hand swipe in Love Me booth: AI HandLandmarker + Close-Hand Occlusion Sweep
+      // Hands-free hand-swipe detection in Booth mode (AI HandLandmarker + close-hand cover sweep)
       if (!isLyrics && !trans && now > handReadyAt) {
         if (hands && video.currentTime !== lastHandVidTime && now >= nextHandAllowedAt) {
           lastHandVidTime = video.currentTime;
@@ -1867,7 +2766,7 @@
             processHandLandmarks(r.landmarks, now);
           } catch {}
           lastHandMs = performance.now() - t0;
-          nextHandAllowedAt = now + Math.max(22, lastHandMs * 1.4);
+          nextHandAllowedAt = now + Math.max(25, lastHandMs * 1.5);
         }
         if (video.currentTime !== lastCoverVidTime) {
           lastCoverVidTime = video.currentTime;
@@ -1924,7 +2823,6 @@
     function configureUiForTrack(track) {
       const isBooth = track.type === 'booth';
       $('#scenePills').hidden = !isBooth;
-      $('#wipeBtn').hidden = !isBooth;
       $('#hint').hidden = !isBooth;
       $('#szDownBtn').hidden = isBooth;
       $('#szUpBtn').hidden = isBooth;
@@ -1999,7 +2897,7 @@
       coverTrack.length = 0;
       coverHist.length = 0;
       handHist.length = 0;
-      handReadyAt = performance.now() + 800;
+      handReadyAt = performance.now() + 900;
       handCooldown = handReadyAt;
       $('#start').classList.add('hide');
       $('#topBar').hidden = false;
